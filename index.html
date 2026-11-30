@@ -174,6 +174,7 @@ table.tbl th, table.tbl td{padding:10px 12px; text-align:right; white-space:nowr
 table.tbl th{background:#fafbfd; color:#66718a; font-weight:700; font-size:12px; position:sticky; top:0; z-index:1}
 table.tbl th:first-child, table.tbl td:first-child{text-align:left}
 table.tbl td.l, table.tbl th.l{text-align:left}
+table.tbl th.hl-col, table.tbl td.hl-col{background:#eef4ff; box-shadow:inset 1px 0 0 #d8e4ff, inset -1px 0 0 #d8e4ff}
 table.tbl tbody tr:hover{background:#fafbff}
 table.tbl tr.total td{background:#f6f9ff; font-weight:800; border-top:2px solid #dbe4f7}
 table.tbl tr.total td:first-child{color:var(--ink)}
@@ -1640,20 +1641,24 @@ const PRODUCT_DELTA = [
   {id:'9701805278', prev:{sales:97460, profit:36713, qty:10}, now:{sales:129870, profit:50533, qty:13}}
 ];
 
-/* ---------- 광고 캠페인 (11/17) ---------- */
+/* ---------- 광고 캠페인 (11/29 · 빅셀 광고 캠페인 분석 2026-11-30 14:0x 조회) ----------
+   광고비는 빅셀 매출분석·정산서와 같은 값(VAT 포함 173,079원 = 캠페인 4개 합).
+   ⚠ 빅셀 '광고전환매출'은 쿠팡 광고보고서 기준이라 광고센터 화면(11/29 761,440원)과 금액이 다르다 — 전환 판매량 37개는 동일. */
 const CAMPAIGNS = [
-  {id:'105445710', name:'*26년 10월 31일 (620) 화이트', type:'매출최적화', start:'2026-10-30',
-   cost:86247, conv:491030, imp:50689, click:242, qty:25, profit:85321},
-  {id:'105445711', name:'*26년 10월 31일 (630) 크림', type:'매출최적화', start:'2026-10-30',
-   cost:91341, conv:325150, imp:84795, click:260, qty:17, profit:50307},
+  {id:'105513617', name:'★11월 19일 올화이트 ★', type:'매출최적화', start:'2026-11-18',
+   cost:64627, conv:259870, imp:30003, click:168, qty:13, profit:48362},
+  {id:'105513624', name:'★11월 19일 올크림 ★', type:'매출최적화', start:'2026-11-18',
+   cost:64863, conv:252670, imp:31512, click:162, qty:13, profit:42018},
+  {id:'105513629', name:'★11월 19일 올블랙★', type:'매출최적화', start:'2026-11-18',
+   cost:22122, conv:99950, imp:17204, click:58, qty:5, profit:18601},
   {id:'105328645', name:'깔창광고11 9/23', type:'매출최적화', start:'2026-09-22',
-   cost:32681, conv:86930, imp:27796, click:51, qty:9, profit:30919}
+   cost:21467, conv:54950, imp:11738, click:43, qty:6, profit:18909}
 ];
 
 /* ---------- 정산서 (빅셀 정산 분석 > 로켓그로스 실측 · 2026-11-29 14:0x 조회) ----------
    빅셀 정산서 컬럼: 식별 6(스토어·담당자·SKU·노출ID·상품명·구분) + 금액 21 = 27개.
    단가는 '-'(미확정)로 표기되는 FCL·밀크런은 null. 합계는 빅셀 표기 합계를 그대로 넣었고
-   (각 행 반올림값 합과 1원 차이가 나는 것은 빅셀 자체 반올림 때문), 기간은 11/01~11/28(수집 최신일).
+   (각 행 반올림값 합과 1원 차이가 나는 것은 빅셀 자체 반올림 때문), 기간은 11/01~11/29(수집 최신일).
    ⚠ 조회 URL의 날짜는 반드시 슬래시 형식(`q_sale_date_from=2026/11/27`). 하이픈(`2026-11-27`)으로 넣으면
      오류 없이 전 행 0원으로 표시된다 — 11/28 회차의 '11/27 미수집' 판정은 이 형식 문제였고, 실제로는 수집돼 있었다.
    정산대상액 = 판매액 − 즉시할인 − 다운로드쿠폰 − 판매수수료
@@ -1686,8 +1691,8 @@ const SETTLE_COLS = [
 ];
 /* [id, sku, 재고, 판매, 판매액, 즉시할인, 다운로드쿠폰, 수수료, 정산대상액, 원가, 입출고, 배송, 보관, 반품회수, 반품재입고, 반출, 바코드, FCL, 재고손실보상, 광고비, 밀크런, 실정산액, 순이익] */
 const SETTLE_MONTH_ROWS = [
-  ['8188501167','48219924',2637,2156,48782600,219000,5813440,5079116,37671044,20352640,3398945,6069250,0,0,0,0,0,null,0,4649253,null,23553596,3200956],
-  ['9701805278','59918193',380,420,4455450,10400,300800,478723,3665527,992880,468270,632665,105,0,0,0,0,null,0,1015338,null,1549150,556270],
+  ['8188501167','48219924',2560,2215,50126650,402000,5804440,5218128,38702082,20909600,3526545,6298050,0,0,0,0,0,null,0,4800865,null,24076622,3167022],
+  ['9701805278','59918193',368,430,4557560,20000,298400,489687,3749473,1016520,479270,646773,105,0,0,0,0,null,0,1036805,null,1586521,570001],
   ['9593584011','74899093',6,3,23700,0,0,2502,21198,7200,3234,3713,0,0,0,0,0,null,0,0,null,14252,7052],
   ['9593565569','74898277',8,1,7990,0,0,562,7428,2850,1265,1925,0,0,0,0,0,null,0,0,null,4238,1388],
   ['7846681988','',0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,null,0,0,null,0,0],
@@ -1702,6 +1707,22 @@ const SETTLE_MONTH_ROWS = [
   ['9766745761','59961448',0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,null,0,0,null,0,0]
 ];
 const SETTLE_DAY_ROWS = {
+  '2026-11-29': [
+    ['8188501167','48219924',2560,59,1344050,183000,-9000,139012,1031038,556960,127600,228800,0,0,0,0,0,null,0,151612,null,523026,-33934],
+    ['9701805278','59918193',368,10,102110,9600,-2400,10964,83946,23640,11000,14108,0,0,0,0,0,null,0,21467,null,37372,13732],
+    ['9593584011','74899093',6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,null,0,0,null,0,0],
+    ['9593565569','74898277',8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,null,0,0,null,0,0],
+    ['7846681988','',0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,null,0,0,null,0,0],
+    ['7912280870','',0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,null,0,0,null,0,0],
+    ['8011099857','60592358',0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,null,0,0,null,0,0],
+    ['8436562849','52892958',0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,null,0,0,null,0,0],
+    ['9395470256','70114948',0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,null,0,0,null,0,0],
+    ['9595425253','74964849',0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,null,0,0,null,0,0],
+    ['9611477934','75423361',0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,null,0,0,null,0,0],
+    ['9611854991','75437997',0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,null,0,0,null,0,0],
+    ['9636737924','75437998',0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,null,0,0,null,0,0],
+    ['9766745761','59961448',0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,null,0,0,null,0,0]
+  ],
   '2026-11-28': [
     ['8188501167','48219924',2637,82,1784980,219000,-12000,187476,1390504,774080,106865,191620,0,0,0,0,0,null,0,154386,null,937633,163553],
     ['9701805278','59918193',380,13,140270,10400,0,15002,114868,30732,16500,22275,0,0,0,0,0,null,0,22102,null,53991,23259],
@@ -1799,10 +1820,13 @@ const SETTLE_DAY_ROWS = {
     ['9766745761','59961448',0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,null,0,0,null,0,0]
   ]
 };
-const SETTLE_MONTH_TOTAL = {stock:3031, qty:2580, sales:53269740, couponNow:229400, couponDl:6114240, fee:5560903,
-  target:41365197, cost:21355570, inout:3871714, ship:6707553, keep:105, retCollect:0, retIn:0, outbound:0,
-  barcode:0, fcl:null, loss:0, ad:5664591, milk:null, actual:25121235, net:3765665};
+const SETTLE_MONTH_TOTAL = {stock:2942, qty:2649, sales:54715900, couponNow:422000, couponDl:6102840, fee:5710879,
+  target:42480181, cost:21936170, inout:4010314, ship:6950460, keep:105, retCollect:0, retIn:0, outbound:0,
+  barcode:0, fcl:null, loss:0, ad:5837670, milk:null, actual:25681633, net:3745463};
 const SETTLE_DAY_TOTAL = {
+  '2026-11-29': {stock:2942, qty:69, sales:1446160, couponNow:192600, couponDl:-11400, fee:149976,
+    target:1114984, cost:580600, inout:138600, ship:242908, keep:0, retCollect:0, retIn:0, outbound:0,
+    barcode:0, fcl:null, loss:0, ad:173079, milk:null, actual:560398, net:-20203},
   '2026-11-28': {stock:3031, qty:95, sales:1925250, couponNow:229400, couponDl:-12000, fee:202478,
     target:1505372, cost:804812, inout:123365, ship:213895, keep:0, retCollect:0, retIn:0, outbound:0,
     barcode:0, fcl:null, loss:0, ad:176488, milk:null, actual:991624, net:186812},
@@ -1832,9 +1856,9 @@ function mkSettle(rows){
     return o;
   });
 }
-const SETTLE_DAY_KEYS = ['2026-11-28','2026-11-27','2026-11-26','2026-11-25','2026-11-24','2026-11-23'];   /* 최신일 먼저 */
+const SETTLE_DAY_KEYS = ['2026-11-29','2026-11-28','2026-11-27','2026-11-26','2026-11-25','2026-11-24','2026-11-23'];   /* 최신일 먼저 */
 const SETTLE = {
-  month:{key:'month', label:'11월 누적 (11/01~11/28)', rows:mkSettle(SETTLE_MONTH_ROWS), total:SETTLE_MONTH_TOTAL},
+  month:{key:'month', label:'11월 누적 (11/01~11/29)', rows:mkSettle(SETTLE_MONTH_ROWS), total:SETTLE_MONTH_TOTAL},
   days:SETTLE_DAY_KEYS.reduce((a,d)=>{
     const dt = dateObj(d);
     a[d] = {key:d, label:`${dt.getMonth()+1}월 ${dt.getDate()}일 하루`, rows:mkSettle(SETTLE_DAY_ROWS[d]), total:SETTLE_DAY_TOTAL[d]};
@@ -1848,15 +1872,15 @@ function settleSc(){
   if(SETTLE.days[r]) return SETTLE.days[r];
   return SETTLE.month;
 }
-/* ---------- 재고 · 입고 지표 (빅셀 매출분석 > 로켓그로스 상세보기 실측 · 데이터 수집일자 2026-11-28) ----------
+/* ---------- 재고 · 입고 지표 (빅셀 매출분석 > 로켓그로스 상세보기 실측 · 데이터 수집일자 2026-11-29) ----------
    stock=쿠팡재고, value=재고금액(수량×원가), inbound=쿠팡입고예정, daily=최근7일 일일평균판매,
    soldout=쿠팡품절예상일, need=쿠팡입고필요수량(본사재고 미등록 → null), keep=쿠팡보관비(이번달) */
 const STOCK = {
-  asOf:'2026-11-28', source:'빅셀 매출분석 > 로켓그로스 (상세보기 · 데이터 수집일자 2026-11-28 · 2026-11-29 14:0x 조회, 11/27~11/28 범위로 지정해 읽음)',
-  settleStock:3031,
+  asOf:'2026-11-29', source:'빅셀 매출분석 > 로켓그로스 (상세보기 · 데이터 수집일자 2026-11-29 · 2026-11-30 14:0x 조회, 11/29 단독 조회도 정상 로드)',
+  settleStock:2942,
   rows:[
-    {id:'8188501167', stock:2557, value:24138080, inbound:0, inboundValue:0, daily:69, soldout:'2027-01-03', need:null, keep:0, returns:204, retRate:9},
-    {id:'9701805278', stock:368, value:869952, inbound:0, inboundValue:0, daily:11, soldout:'2026-12-19', need:null, keep:95, returns:36, retRate:8},
+    {id:'8188501167', stock:2489, value:23496160, inbound:0, inboundValue:0, daily:68, soldout:'2027-01-05', need:null, keep:0, returns:208, retRate:9},
+    {id:'9701805278', stock:357, value:843948, inbound:0, inboundValue:0, daily:12, soldout:'2026-12-20', need:null, keep:95, returns:37, retRate:9},
     {id:'9395470256', stock:0, value:0, inbound:0, inboundValue:0, daily:0, soldout:null, need:null, keep:0, returns:0, retRate:0},
     {id:'9593565569', stock:8, value:22800, inbound:0, inboundValue:0, daily:0, soldout:null, need:null, keep:0, returns:1, retRate:100},   /* 매출분석 쿠팡재고 8 (정산서 재고 8) */
     {id:'9593584011', stock:6, value:14400, inbound:0, inboundValue:0, daily:0, soldout:null, need:null, keep:0, returns:0, retRate:0},
@@ -1864,7 +1888,7 @@ const STOCK = {
     {id:'9636737924', stock:0, value:0, inbound:0, inboundValue:0, daily:0, soldout:null, need:null, keep:0, returns:0, retRate:0},
     {id:'9611854991', stock:0, value:0, inbound:0, inboundValue:0, daily:0, soldout:null, need:null, keep:0, returns:0, retRate:0}
   ],
-  total:{stock:2939, value:25045232, inbound:0, inboundValue:0, daily:80, keep:95, returns:241, retRate:7}
+  total:{stock:2860, value:24377308, inbound:0, inboundValue:0, daily:80, keep:95, returns:246, retRate:9}
 };
 /* 입고 필요 기준: 품절예상일 30일 이내 또는 재고 0인데 판매 이력이 있는 상품 */
 function stockNeedInbound(r){
@@ -1902,33 +1926,46 @@ const SETTLE_DUE = [
 ];
 
 /* ---------- 노출순위 (빅셀 노출순위 보고서 · 옵션별 '전체순위') ----------
-   조회 2026-11-29 14:0x (빅셀 읽기 전용) · prev = 11/27, now = 11/28(확정)
-   11/28 확정 = 11/28 14:1x 수집분 그대로 — 11/29 14:0x에 옵션표를 11/28로 지정해 5줄 재확인(추가 수집 없음).
-   11/29 키워드×날짜 표 교차확인: 접이식빨래건조대 29 · 접이식건조대 39 · 원룸 41 로 일치(11/28 열).
+   조회 2026-11-30 14:0x (빅셀 읽기 전용) · prev = 11/28, now = 11/29(확정)
+   11/29 확정 = 11/29 14:0x 수집분 그대로 — 11/30 14:0x에 옵션표를 11/29로 지정해 6줄 재확인(추가 수집 없음).
+   11/30 키워드×날짜 표 교차확인: 접이식빨래건조대 24 · 접이식건조대 34 · 원룸 47 · 미니 49 로 일치(11/29 열).
    now:null = 3페이지(60위) 밖이라 측정값 없음(빅셀 표에도 공란). 키워드 '건조대'·'빨래건조대'는 같은 이유로 값이 없다.
    빅셀 페이지 단위는 20개(예: 19위 = 1페이지 19번째, 37위 = 2페이지 17번째).
    prev:null = 그 전일에도 3p 밖(신규 진입) 표시. */
 const RANKS = [
-  {id:'92552270128', name:'리스페토 접이식 건조대 올크림', kw:'접이식빨래건조대', prev:null, now:42},
-  {id:'90451193374', name:'리스페토 접이식 건조대 올화이트', kw:'접이식빨래건조대', prev:48, now:29},
-  {id:'90451193372', name:'리스페토 접이식 건조대 올블랙', kw:'접이식빨래건조대', prev:46, now:38},
-  {id:'90451193374', name:'리스페토 접이식 건조대 올화이트', kw:'접이식건조대', prev:25, now:39},
-  {id:'90451193372', name:'리스페토 접이식 건조대 올블랙', kw:'접이식건조대', prev:44, now:null},
-  {id:'90451193372', name:'리스페토 접이식 건조대 올블랙', kw:'원룸빨래건조대', prev:47, now:41},
-  {id:'90451193374', name:'리스페토 접이식 건조대 올화이트', kw:'원룸빨래건조대', prev:54, now:null}
+  {id:'90451193374', name:'리스페토 접이식 건조대 올화이트', kw:'접이식빨래건조대', prev:29, now:24},
+  {id:'90451193372', name:'리스페토 접이식 건조대 올블랙', kw:'접이식빨래건조대', prev:38, now:33},
+  {id:'92552270128', name:'리스페토 접이식 건조대 올크림', kw:'접이식빨래건조대', prev:42, now:38},
+  {id:'90451193374', name:'리스페토 접이식 건조대 올화이트', kw:'접이식건조대', prev:39, now:34},
+  {id:'90451193372', name:'리스페토 접이식 건조대 올블랙', kw:'접이식건조대', prev:null, now:null},
+  {id:'90451193372', name:'리스페토 접이식 건조대 올블랙', kw:'원룸빨래건조대', prev:41, now:47},
+  {id:'90451193374', name:'리스페토 접이식 건조대 올화이트', kw:'원룸빨래건조대', prev:null, now:null},
+  {id:'90451193374', name:'리스페토 접이식 건조대 올화이트', kw:'미니빨래건조대', prev:null, now:49}
 ];
-/* 11/29(오늘) 빅셀 수집분 — 14:0x 조회 시점 값이라 수집이 더 진행되면 바뀔 수 있다.
-   prev = 11/28 확정치 · rank:null = 3p 밖(전일에도 3p 밖이면 prev:null) */
+/* 11/30(오늘) 빅셀 수집분 — 14:0x 조회 시점 값이라 수집이 더 진행되면 바뀔 수 있다.
+   prev = 11/29 확정치 · rank:null = 3p 밖(전일에도 3p 밖이면 prev:null) */
 const RANKS_TODAY = [
-  {kw:'접이식빨래건조대', opt:'올화이트', rank:24, prev:29, page:'2p 4'},
-  {kw:'접이식빨래건조대', opt:'올블랙', rank:33, prev:38, page:'2p 13'},
-  {kw:'접이식빨래건조대', opt:'올크림', rank:38, prev:42, page:'2p 18'},
-  {kw:'접이식건조대', opt:'올화이트', rank:34, prev:39, page:'2p 14'},
+  {kw:'접이식빨래건조대', opt:'올블랙', rank:41, prev:33, page:'3p 1'},
+  {kw:'접이식빨래건조대', opt:'올화이트', rank:48, prev:24, page:'3p 8'},
+  {kw:'접이식빨래건조대', opt:'올크림', rank:null, prev:38, page:'-'},
+  {kw:'접이식건조대', opt:'올화이트', rank:null, prev:34, page:'-'},
   {kw:'접이식건조대', opt:'올블랙', rank:null, prev:null, page:'-'},
-  {kw:'원룸빨래건조대', opt:'올블랙', rank:47, prev:41, page:'3p 7'},
+  {kw:'원룸빨래건조대', opt:'올블랙', rank:null, prev:47, page:'-'},
   {kw:'원룸빨래건조대', opt:'올화이트', rank:null, prev:null, page:'-'},
-  {kw:'미니빨래건조대', opt:'올화이트', rank:49, prev:null, page:'3p 9'}
+  {kw:'미니빨래건조대', opt:'올화이트', rank:null, prev:49, page:'-'}
 ];
+/* 빅셀 노출순위 보고서의 '키워드×날짜' 표를 그대로 옮긴 일별 추이 (11/15~11/30).
+   값 = 그날 그 키워드에서 가장 잘 나온 옵션의 전체순위(빅셀 표가 그렇게 보여준다) · null = 3페이지(60위) 밖.
+   표의 마지막 열은 [데이터 수집기간 선택]에서 고른 날짜와 같다(11/29를 고르면 11/29까지만 보인다). */
+const RANK_HIST = {
+  dates:['11/15','11/16','11/17','11/18','11/19','11/20','11/21','11/22','11/23','11/24','11/25','11/26','11/27','11/28','11/29','11/30'],
+  rows:[
+    {kw:'접이식빨래건조대', v:[null,18,14,17,24,23,21,28,28,37,34,37,46,29,24,41]},
+    {kw:'접이식건조대', v:[null,14,17,16,36,24,42,26,19,null,22,37,25,39,34,null]},
+    {kw:'원룸빨래건조대', v:[null,38,38,37,39,44,49,46,null,49,39,41,47,41,47,null]},
+    {kw:'미니빨래건조대', v:[null,null,null,null,null,null,null,44,null,null,null,null,null,null,49,null]}
+  ]
+};
 
 /* ---------- 품절 상품 ---------- */
 const SOLDOUT = [
@@ -3573,7 +3610,7 @@ VIEWS.ads = function(){
     a.cost+=c.cost; a.conv+=c.conv; a.imp+=c.imp; a.click+=c.click; a.qty+=c.qty; a.profit+=c.profit; return a;
   },{cost:0,conv:0,imp:0,click:0,qty:0,profit:0});
   const roas = t.conv/t.cost*100, ctr = t.click/t.imp*100, cpc = t.cost/t.click, cvr = t.qty/t.click*100;
-  return topbar('광고 캠페인 분석','11월 17일 · 로켓그로스 광고 (VAT 별도 기준)', `<span class="chip">캠페인 <b>${CAMPAIGNS.length}</b>개</span>`)
+  return topbar('광고 캠페인 분석','11월 29일(빅셀 확정) · 로켓그로스 광고 · 광고비 VAT 포함 173,079원', `<span class="chip">캠페인 <b>${CAMPAIGNS.length}</b>개</span>`)
   + `<div class="kpis" style="margin-bottom:14px">
       ${kpiCard('광고비', won(t.cost)+'원', `<span class="flat">전환매출 ${wonW(t.conv)}</span>`, {accent:true})}
       ${kpiCard('광고수익률', pct1(roas)+'%', `<span class="flat">클릭당 비용 ${wonW(cpc)}</span>`)}
@@ -3604,7 +3641,7 @@ VIEWS.ads = function(){
       </tbody></table></div>
       <div class="card-b" style="border-top:1px solid var(--line2)">
         <div class="formula">광고수익률 = <code>전환매출 ÷ 광고비</code> · CPC = <code>광고비 ÷ 클릭</code> · 전환율 = <code>판매량 ÷ 클릭</code> · 광고 순이익 = <code>광고 이익금 − 광고비</code></div>
-        <div class="alert warn" style="margin-top:10px">⚠️ 11/17 광고비 210,269원으로 광고 순이익이 <b>-43,723원</b>입니다. ‘깔참광고11’은 수익률 266%로 양호, 크림 캠페인은 수익률 356%지만 손실(-41,034원). 광고비 분배 점검을 권장합니다.</div>
+        <div class="alert warn" style="margin-top:10px">⚠️ 11/29 광고비 <b>173,079원</b> 대비 광고전환매출 이익금 127,890원으로 <b>광고 순이익은 −45,189원</b>입니다. 캠페인별 광고 순이익: <b>올크림 −22,845</b> · 올화이트 −16,265 · 올블랙 −3,521 · 깔창 −2,558원 — 4개 캠페인 모두 광고비가 전환 이익금을 넘습니다(전체 수익률 386%). 수익률은 올블랙 452% · 올화이트 402% · 올크림 390% · 깔창 256% 순이고, 광고비는 올크림(64,863원)이 가장 많은데 손실도 가장 큽니다 — 올크림 일예산 조정 여지가 있습니다.<br>ℹ️ 빅셀의 '광고전환매출'은 <b>쿠팡 광고보고서 기준</b>이라 광고센터 화면(11/29 전환매출 761,440원 · ROAS 484%)과 금액이 다릅니다. 전환 판매량 37개(올화이트 13 · 올크림 13 · 깔창 6 · 올블랙 5)는 같고, 광고비 173,079원도 매출분석·정산서와 동일합니다.</div>
       </div>
     </div>`;
 };
@@ -3664,9 +3701,9 @@ VIEWS.settle = function(){
     return `<div class="ctile${cls}"><div class="t">${l}</div><div class="v num ${n!=null&&n<0?'up':''}">${(n==null)?'-':(sign&&n?'−':'')+won(Math.abs(n))}</div></div>`;
   }).join('');
   return topbar('정산 · 손익', `빅셀 정산서 기준 · 로켓그로스 ${allRows.length}개 상품(운영 ${allRows.length-hiddenN} · 숨김 ${hiddenN}) · 표시 ${rows.length}개`,
-      `<div class="seg">${[['month','11월 누적'],['2026-11-28','11월 28일'],['2026-11-27','11월 27일'],['2026-11-26','11월 26일'],['2026-11-25','11월 25일'],['2026-11-24','11월 24일'],['2026-11-23','11월 23일'],['due','입금 예정']].map(([v,l])=>`<button class="${opt.settleRange===v?'on':''}" data-act="settleRange" data-v="${v}">${l}</button>`).join('')}</div>`)
+      `<div class="seg">${[['month','11월 누적'],['2026-11-29','11월 29일'],['2026-11-28','11월 28일'],['2026-11-27','11월 27일'],['2026-11-26','11월 26일'],['2026-11-25','11월 25일'],['2026-11-24','11월 24일'],['2026-11-23','11월 23일'],['due','입금 예정']].map(([v,l])=>`<button class="${opt.settleRange===v?'on':''}" data-act="settleRange" data-v="${v}">${v==='month'?'11월 누적 (11/01~11/29)':l}</button>`).join('')}</div>`)
   + (opt.settleRange==='due' ? dueCard() :
-      `<div class="alert ok" style="margin-bottom:12px"><b>11/27·11/28 정산서 수집 완료</b>(2026-11-29 14:0x 조회) — 11월 누적을 <b>11/01~11/28</b>로 바꿨습니다(판매 2,580 · 실정산 25,121,235 · 순이익 3,765,665).<br>⚠ 어제 "11/27 정산서 미수집(전 행 0원)" 판정은 <b>조회 URL 날짜 형식 때문</b>이었습니다 — 빅셀은 <code>2026/11/27</code>(슬래시)만 인식하고 <code>2026-11-27</code>(하이픈)로 넣으면 오류 없이 전 행 0원으로 보입니다. 실제로는 수집돼 있었습니다.<br>판매자배송(3P) 정산은 <b>구매확정일 기준</b>이라 11/01~11/28 조회에서도 아직 전 행 0원입니다(11/24 좌식테이블 21,990원 → 구매확정 후 반영).</div>
+      `<div class="alert ok" style="margin-bottom:12px"><b>11/29 정산서 수집 완료</b>(2026-11-30 14:0x 조회) — 11월 누적을 <b>11/01~11/29</b>로 바꿨습니다(판매 2,649 · 실정산 25,681,633 · 순이익 3,745,463).<br>11/28 누적(판매 2,580 · 실정산 25,121,235 · 순이익 3,765,665)에 11/29 하루치(판매 69 · 실정산 560,398 · 순이익 −20,203)가 <b>소급 변경 없이 그대로 더해졌습니다</b>. 11/29 순이익이 마이너스인 건 그날 전체 광고집행비 173,079원이 정산서에 붙는데 판매가 69건뿐이기 때문입니다(매출분석 기준 순이익금은 +76,342원).<br>⚠ 11/29도 <b>다운로드쿠폰 −11,400원</b>(쿠폰 회수)으로 표기됐습니다 — 11/28 −12,000원과 같은 패턴이고, 이만큼은 정산대상액이 늘어납니다.<br>판매자배송(3P) 정산은 <b>구매확정일 기준</b>이라 11/24~11/30 조회에서도 아직 전 행 0원입니다(11/24 좌식테이블 21,990원 → 구매확정 후 반영).</div>
       <div class="kpis" style="margin-bottom:14px">
         ${kpiCard('판매액', won(T.sales)+'원', `<span class="flat">판매 ${won(T.qty)}개 · 쿠폰 −${won(couponAll)}</span>`)}
         ${kpiCard('정산대상액', won(T.target)+'원', `<span class="flat">판매수수료 −${won(T.fee)}원</span>`)}
@@ -3683,7 +3720,7 @@ VIEWS.settle = function(){
         정산대상액 = <code>판매액 − 즉시할인쿠폰 − 다운로드쿠폰 − 판매수수료(VAT포함)</code><br>
         실정산액 = <code>정산대상액 − (입출고+배송+보관+반품회수+반품재입고+반출+바코드+FCL+밀크런) + 재고손실보상 − 광고집행비</code><br>
         순이익금 = <code>실정산액 − 원가</code><br>
-        <span class="hint">빨래건조대(11월 누적 11/01~11/28): 48,782,600 − 219,000 − 5,813,440 − 5,079,116 = <b>37,671,044</b> → −3,398,945 −6,069,250 −4,649,253 = <b>23,553,596</b> → −20,352,640 = <b>3,200,956원</b></span>
+        <span class="hint">빨래건조대(11월 누적 11/01~11/29): 50,126,650 − 402,000 − 5,804,440 − 5,218,128 = <b>38,702,082</b> → −3,526,545 −6,298,050 −4,800,865 = <b>24,076,622</b> → −20,909,600 = <b>3,167,022원</b></span>
       </div>
       <div class="alert info" style="margin-top:10px">ℹ️ 숨김 6개 상품도 정산서에는 그대로 남습니다(빅셀과 동일 규칙) — 정산은 쿠팡 정산서 원본 기준입니다. 행 합계와 표기 합계가 1원 다를 수 있는 건 빅셀 자체의 원단위 반올림 때문입니다.</div>
       </div>
@@ -3760,8 +3797,8 @@ function settleVsAnalysis(){
       <td class="num">${won(T.net)}원</td>
       <td class="num">${diffCell(netDiff,true)}</td></tr>`;
   }).join('');
-  /* 월 누적(11/01~11/28) 두 기준 비교 — 판매수량은 매출분석이 11/17부터만 기록돼 있어 제외 */
-  const mRowsA = monthRowsOf('2026-11').filter(r=>r.d>='2026-11-01' && r.d<='2026-11-28');
+  /* 월 누적(11/01~11/29) 두 기준 비교 — 판매수량은 매출분석이 11/17부터만 기록돼 있어 제외 */
+  const mRowsA = monthRowsOf('2026-11').filter(r=>r.d>='2026-11-01' && r.d<='2026-11-29');
   const aMNet = sumOf(mRowsA,'netSales'), aMProfit = sumOf(mRowsA,'net');
   const tM = SETTLE.month.total;
   const stMNet = (tM.sales||0) - ((tM.couponNow||0)+(tM.couponDl||0));
@@ -3773,18 +3810,18 @@ function settleVsAnalysis(){
       <tr><td class="l"><b>순이익</b><div class="cd" style="font-size:10.5px;color:var(--muted)">광고비 차감 후</div></td>
         <td class="num">${won(aMProfit)}원</td><td class="num">${won(tM.net)}원</td>
         <td class="num">${diffCell(tM.net-aMProfit,true)}</td><td class="num">${mRate(tM.net-aMProfit,aMProfit)}</td></tr>`;
-  return `<div class="card" style="margin-top:14px">${sectionHead('매출분석 vs 정산서 — 하루 단위 대조','같은 날 두 기준을 나란히 · 정산서 11/23~11/28 수집분')}
+  return `<div class="card" style="margin-top:14px">${sectionHead('매출분석 vs 정산서 — 하루 단위 대조','같은 날 두 기준을 나란히 · 정산서 11/23~11/29 수집분')}
     <div class="tbl-wrap"><table class="tbl">
       <thead><tr><th class="l">날짜</th><th>분석 판매</th><th>정산 판매</th><th>판매 차이</th>
         <th>분석 실매출<div class="th2">쿠폰 제외</div></th><th>정산 실매출<div class="th2">판매액−쿠폰</div></th><th>매출 차이</th>
         <th>분석 순이익</th><th>정산 순이익</th><th>순익 차이</th></tr></thead>
       <tbody>${rows}
-        <tr class="total"><td class="l"><b>11월 누적</b> (11/01~11/28)</td><td class="num" colspan="9" style="text-align:left;font-size:11px;color:var(--muted)">판매수량은 매출분석이 11/17부터만 기록돼 있어 제외</td></tr>
+        <tr class="total"><td class="l"><b>11월 누적</b> (11/01~11/29)</td><td class="num" colspan="9" style="text-align:left;font-size:11px;color:var(--muted)">판매수량은 매출분석이 11/17부터만 기록돼 있어 제외</td></tr>
         ${monthRows}</tbody></table></div>
     <div class="card-b" style="border-top:1px solid var(--line2)"><div class="hint" style="line-height:1.7">
       <b>매출분석</b> = 쿠폰·마진·광고비를 우리 산식으로 정리한 값(마케팅·재고 판단용) · <b>정산서</b> = 쿠팡이 실제 정산하는 값(입금·회계 기준). 둘은 기준이 달라 같은 날도 조금씩 다릅니다.<br>
-      · 판매수량: 대개 1~2건 차이(매출분석은 마스터 할인가 일괄, 정산서는 실제 결제·취소·반품 반영). 11/26은 정산서가 <b>1건 많았고</b>(건조대 정가 22,990원), 11/27·11/28은 두 기준이 같았습니다.<br>
-      · 순이익 차이: ① 정산서는 실제 결제 쿠폰, 매출분석은 마스터 할인가(11/27 쿠폰 191,000 vs 193,200 · 11/28 217,400 vs 223,400) ② 배송비·입출고비는 정산서에 배송 시점으로 잡히는 차이(11/28 정산서 입출고 123,365·배송 213,895 vs 분석 개당 고정비 95개 환산 423,225) ③ 3P 매출은 매출분석에만 반영(11/24 좌식테이블 21,990원·이익 10,378원) — 이 세 가지에서 나옵니다. 11/27·11/28은 판매수량이 두 기준 <b>완전히 일치</b>(각 77개·95개)했고, 정산 순익은 11/27 +3,732원 · 11/28 +66,928원입니다.
+      · 판매수량: 대개 1~2건 차이(매출분석은 마스터 할인가 일괄, 정산서는 실제 결제·취소·반품 반영). 11/26은 정산서가 <b>1건 많았고</b>(건조대 정가 22,990원), 11/27·11/28은 두 기준이 같았으며, 11/29는 정산서가 <b>1건 적습니다</b>(23:50 마감 뒤 추가된 건조대 1건이 매출분석에만 잡힘).<br>
+      · 순이익 차이: ① 정산서는 실제 결제 쿠폰, 매출분석은 마스터 할인가(11/29 정산 쿠폰 181,200 vs 분석 184,200) ② 배송비·입출고비는 정산서에 배송 시점으로 잡히는 차이(11/29 정산서 입출고 138,600·배송 242,908 vs 분석 개당 고정비 69개 환산 307,395) ③ 3P 매출은 매출분석에만 반영(11/24 좌식테이블 21,990원·이익 10,378원) — 이 세 가지에서 나옵니다. 11/29 정산 순익은 매출분석보다 <b>96,545원 낮습니다</b>(정산 −20,203원) — 그날 광고집행비 173,079원이 정산서에 전부 붙는데 판매는 69건뿐이기 때문이고, 매출분석 기준 순이익금은 +76,342원입니다.
     </div></div></div>`;
 }
 function dueCard(){
@@ -3869,7 +3906,7 @@ VIEWS.stock = function(){
       <div class="hint" style="line-height:1.7">
         <b>[입고필요 상품만]</b> = 품절예상일이 30일 이내이거나 재고 0인 상품 · 품절예상일 = <code>쿠팡재고 ÷ 최근 7일 일일평균판매량</code> · 쿠팡입고필요수량은 <b>본사재고 등록 후</b> 계산되는 칸이라 빅셀에서도 현재 공란입니다.<br>
         <b>빅셀 대시보드 '쿠팡 품절 예상 상품' 카드와 차이</b>: 빅셀 카드는 <b>14일 이내</b>만 올리고(조회조건 비공개, 실측상 16~17일 남은 건도 빠짐) 이 화면은 입고판단용으로 <b>30일까지</b> 보여줍니다. 지금 14일 이내 <b>${near14.length}건</b> · 30일 이내 <b>${need.length}건</b> ${near14.length===0?'→ 빅셀 카드 0건과 일치(계산식 동일, 표시 범위만 다름)':''}<br>
-        재고 집계 시점 차이: 매출분석 재고합계 <b>${won(T.stock)}개</b>(${STOCK.asOf} 수집일자) · 윙 재고현황 옵션합계 <b>${wingTotal?won(wingTotal):'-'}개</b>(${esc(wingAt)}) · 정산서 재고수량 <b>${won(STOCK.settleStock)}개</b>(11/28 정산서 기준). 정산서 재고는 쿠팡 정산 기준, 매출분석 쿠팡재고는 윙 재고 조회 값이라 <b>${won(STOCK.settleStock-T.stock)}개</b> 차이가 납니다(빅셀도 두 값을 따로 표시 — 11/22엔 110개, 11/26엔 84개 차이). 11/27·11/28 수집일자 재고는 2026-11-29 14:0x 매출분석 복구 후 읽었습니다 — 쿠팡재고 3,105→<b>2,939개</b> · 건조대 품절예상 2027-01-02→<b>01-03</b> · 깔창 2026-12-18→<b>12-19</b>(하루씩 밀림).
+        재고 집계 시점 차이: 매출분석 재고합계 <b>${won(T.stock)}개</b>(${STOCK.asOf} 수집일자) · 윙 재고현황 옵션합계 <b>${wingTotal?won(wingTotal):'-'}개</b>(${esc(wingAt)}) · 정산서 재고수량 <b>${won(STOCK.settleStock)}개</b>(11/29 정산서 기준). 정산서 재고는 쿠팡 정산 기준, 매출분석 쿠팡재고는 윙 재고 조회 값이라 <b>${won(STOCK.settleStock-T.stock)}개</b> 차이가 납니다(빅셀도 두 값을 따로 표시 — 11/22엔 110개, 11/26엔 84개, 11/28엔 92개 차이). 11/29 수집일자 재고는 2026-11-30 14:0x 매출분석에서 바로 읽었습니다(11/29 단독 조회도 정상 로드) — 쿠팡재고 2,939→<b>2,860개</b>(−79) · 건조대 품절예상 2027-01-03→<b>01-05</b> · 깔창 2026-12-19→<b>12-20</b>(하루씩 밀림) · 깔창 반품율 8→<b>9%</b>.
       </div>
     </div>
   </div>`
@@ -3904,7 +3941,7 @@ VIEWS.rank = function(){
   const newN = meas.filter(r=>r.prev==null).length;
   const outN = RANKS.length - meas.length;
   const best = meas.slice().sort((a,b)=>a.now-b.now)[0];
-  return topbar('노출순위','쿠팡 자연 검색 순위 (광고 제외 · 최대 3페이지) · 11월 28일 확정 · 11월 29일 수집분 포함',
+  return topbar('노출순위','쿠팡 자연 검색 순위 (광고 제외 · 최대 3페이지) · 11월 29일 확정 · 11월 30일 14:0x 수집분 포함',
     `<span class="chip">추적 키워드 <b>17</b>/100</span>`)
   + `<div class="kpis" style="margin-bottom:14px">
       ${kpiCard('최고 순위', best.now+'위', `<span class="flat">${esc(best.kw)} · ${esc(best.name.split(' ').pop())}</span>`, {accent:true})}
@@ -3912,7 +3949,7 @@ VIEWS.rank = function(){
       ${kpiCard('하락', down+'줄', `<span class="down">순위 하락</span>`)}
       ${kpiCard('신규 · 변동없음', newN+' · '+same+'줄', `<span class="flat">3p 밖 ${outN}줄</span>`)}
     </div>`
-  + `<div class="card">${sectionHead('상품별 순위 변동','빅셀 대시보드와 같은 기준 · 전일(11/27) → 11/28 확정')}
+  + `<div class="card">${sectionHead('상품별 순위 변동','빅셀 대시보드와 같은 기준 · 전일(11/28) → 11/29 확정')}
     <div class="tbl-wrap"><table class="tbl">
       <thead><tr><th class="l">상품</th><th class="l">키워드</th><th>전일</th><th>현재</th><th>변동</th><th>페이지</th></tr></thead>
       <tbody>${RANKS.map(r=>{
@@ -3930,12 +3967,12 @@ VIEWS.rank = function(){
     </table></div>
     <div class="card-b" style="border-top:1px solid var(--line2)">
       <div class="botn">${barChart(meas.map(r=>({l:r.kw.slice(0,4), v:100-r.now*2, sub:r.now+'위', c:r.now<=20?'#12b886':(r.now<=30?'#2f6bff':'#f59f00')})),{h:170})}</div>
-      <div class="hint" style="margin-top:6px">막대가 높을수록 상위 노출입니다. 11/28 확정치는 11/28 14:1x 수집분 그대로(옵션표 재조회 후 추가 수집 없음)이며, 빅셀 키워드×날짜 표의 11/28 열(접이식빨래건조대 29 · 접이식건조대 39 · 원룸 41)과도 일치합니다 — 접이식빨래건조대 세 옵션이 모두 반등해 <b>올화이트 48→29(▲19) · 올블랙 46→38(▲8)</b>, 3p 밖이던 <b>올크림이 42위로 재진입</b>했고, 접이식건조대 올화이트는 <b>25→39(▼14)</b>, 11/27 재진입했던 접이식건조대 올블랙(44)과 원룸 올화이트(54)는 다시 <b>3p 밖</b>입니다. 키워드 '건조대'·'빨래건조대'는 3페이지 밖이라 값이 없습니다.</div>
+      <div class="hint" style="margin-top:6px">막대가 높을수록 상위 노출입니다. 11/29 확정치는 11/29 14:0x 수집분 그대로(옵션표를 11/29로 지정해 6줄 재조회 · 추가 수집 없음)이며, 빅셀 키워드×날짜 표의 11/29 열(접이식빨래건조대 24 · 접이식건조대 34 · 원룸 47 · 미니 49)과도 일치합니다 — 접이식빨래건조대 세 옵션이 동반 상승해 <b>올화이트 29→24(▲5) · 올블랙 38→33(▲5) · 올크림 42→38(▲4)</b>, 접이식건조대 올화이트는 <b>39→34(▲5)</b>, 11/29 재진입한 <b>미니빨래건조대 올화이트 49위가 유지</b>됐습니다. 반대로 원룸 올블랙은 <b>41→47(▼6)</b>로 밀렸고, 접이식건조대 올블랙·원룸 올화이트는 이틀째 3p 밖입니다. 키워드 '건조대'·'빨래건조대'는 3페이지 밖이라 값이 없습니다.</div>
     </div>
   </div>`
-  + `<div class="card" style="margin-top:14px">${sectionHead('11월 29일(오늘) 빅셀 수집분','조회 14:0x · 수집이 더 진행되면 값이 바뀔 수 있습니다')}
+  + `<div class="card" style="margin-top:14px">${sectionHead('11월 30일(오늘) 빅셀 수집분','조회 14:0x · 수집이 더 진행되면 값이 바뀔 수 있습니다')}
     <div class="tbl-wrap"><table class="tbl">
-      <thead><tr><th class="l">키워드</th><th class="l">옵션</th><th>전체순위</th><th>페이지</th><th>11/28 확정 대비</th></tr></thead>
+      <thead><tr><th class="l">키워드</th><th class="l">옵션</th><th>전체순위</th><th>페이지</th><th>11/29 확정 대비</th></tr></thead>
       <tbody>${RANKS_TODAY.map(t=>{
         const d = (t.rank!=null && t.prev!=null) ? t.prev - t.rank : null;
         const rk = t.rank==null ? '<span class="flat">3p 밖</span>' : `<b>${t.rank}위</b>`;
@@ -3947,7 +3984,19 @@ VIEWS.rank = function(){
           <td class="num ${d!=null&&d>0?'up':(d!=null&&d<0?'down':'flat')}">${dl}</td></tr>`;
       }).join('')}</tbody>
     </table></div>
-    <div class="card-b" style="border-top:1px solid var(--line2)"><div class="hint">빅셀 노출순위 보고서 [데이터 수집기간 선택]에서 날짜를 11/28·11/29로 각각 지정해 <b>옵션별 '전체순위'</b>를 그대로 옮겼습니다(전체순위 = (페이지−1)×20 + 순위). 11/29는 <b>11/28보다 전반적으로 상승</b> — 접이식빨래건조대 올화이트 29→24(▲5)·올블랙 38→33(▲5)·올크림 42→38(▲4), 접이식건조대 올화이트 39→34(▲5), 그리고 11/22 이후 자취를 감추었던 <b>미니빨래건조대 올화이트가 49위로 재진입</b>했습니다. 반대로 원룸 올블랙은 41→47(▼6)로 밀렸고, 접이식건조대 올블랙·원룸 올화이트는 이틀째 3p 밖입니다. 11/29 값은 14:0x 시점이라 수집이 더 진행되면 바뀔 수 있습니다.</div></div>
+    <div class="card-b" style="border-top:1px solid var(--line2)"><div class="hint">11/30 14:0x 수집분은 11/29 확정보다 <b>노출이 크게 밀렸습니다</b> — 3페이지 안에 남은 것은 <b>접이식빨래건조대 올블랙 41(3p 1 · 33→▼8)</b>과 <b>올화이트 48(3p 8 · 24→▼24)</b> 뿐입니다. 올크림(전일 38) · 접이식건조대 올화이트(34) · 원룸 올블랙(47) · 미니빨래건조대(49)는 <b>3p 밖으로 내려갔고</b>, 접이식건조대 올블랙 · 원룸 올화이트는 여전히 3p 밖입니다. 빅셀 키워드×날짜 표의 11/30 열(접이식빨래건조대 41 · 나머지 공란)과 일치합니다. 빅셀은 하루 동안 순위를 여러 번 수집하므로 14:0x 값이라 수집이 더 진행되면 올라올 수 있습니다.</div></div>
+  </div>`
+  + `<div class="card" style="margin-top:14px">${sectionHead('키워드별 일별 순위 추이 (11/15~11/30)','빅셀 노출순위 보고서의 키워드×날짜 표 그대로 · 값 = 그날 가장 잘 나온 옵션의 전체순위')}
+    <div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th class="l">키워드</th>${RANK_HIST.dates.map((d,i)=>`<th class="${i===RANK_HIST.dates.length-1?'hl-col':''}">${d}</th>`).join('')}</tr></thead>
+      <tbody>${RANK_HIST.rows.map(r=>`<tr><td class="l"><span class="pill rfm">${esc(r.kw)}</span></td>${r.v.map((v,i)=>{
+        const last = i===r.v.length-1;
+        const prev = i>0 ? r.v[i-1] : null;
+        const cls = v==null ? 'flat' : (prev==null ? 'up' : (v<prev?'up':(v>prev?'down':'')));
+        return `<td class="num ${last?'hl-col':''}">${v==null?'<span class="flat">–</span>':`<b class="${cls}">${v}</b>`}</td>`;
+      }).join('')}</tr>`).join('')}</tbody>
+    </table></div>
+    <div class="card-b" style="border-top:1px solid var(--line2)"><div class="hint">빅셀 노출순위 보고서의 <b>키워드×날짜 표</b>를 그대로 옮겼습니다(초록 = 전일보다 상승 · 빨강 = 하락 · '–' = 3페이지 60위 밖). 표의 마지막 열은 [데이터 수집기간 선택]에서 고른 날짜와 같고, 그 키워드에서 <b>가장 잘 나온 옵션 1줄</b>만 보여줍니다 — 옵션별 값은 위 표를 봐야 합니다. 추이로 보면 접이식빨래건조대는 11/27 46위까지 밀렸다가 11/29 <b>24위</b>로 올라온 뒤 11/30 41위로 다시 밀렸고, 미니빨래건조대는 11/22 44위 → 11/29 49위로 간헐적으로만 3p 안에 붙습니다.</div></div>
   </div>`;
 };
 
@@ -4071,10 +4120,10 @@ VIEWS.settings = function(){
   </div>`
   + `<div class="card" style="margin-top:14px">${sectionHead('이 대시보드의 데이터 출처')}
     <div class="card-b">
-      <div class="stat-line"><span class="lb">일별 매출·이익금·광고비</span><span class="vl">빅셀 대시보드 매출 보고서 (11/1~11/28 확정 · 11/29 실시간 별도)</span></div>
+      <div class="stat-line"><span class="lb">일별 매출·이익금·광고비</span><span class="vl">빅셀 대시보드 매출 보고서 (11/1~11/29 확정 · 11/30 실시간 별도)</span></div>
       <div class="stat-line"><span class="lb">상품 원가·수수료·입출고·배송비</span><span class="vl">빅셀 로켓그로스 상품 관리</span></div>
-      <div class="stat-line"><span class="lb">정산·손익</span><span class="vl">빅셀 정산 분석 > 로켓그로스 (11/01~11/28 확정 · 11/23~11/28 정산서 수집 완료 · 27개 전컬럼 · 조회는 2026/11/27 슬래시 날짜 형식)</span></div>
-      <div class="stat-line"><span class="lb">노출순위</span><span class="vl">빅셀 노출순위 보고서 (11/28 확정 · 11/29 14:0x 수집분)</span></div>
+      <div class="stat-line"><span class="lb">정산·손익</span><span class="vl">빅셀 정산 분석 > 로켓그로스 (11/01~11/29 확정 · 11/23~11/29 정산서 수집 완료 · 27개 전컬럼 · 조회는 2026/11/29 슬래시 날짜 형식)</span></div>
+      <div class="stat-line"><span class="lb">노출순위</span><span class="vl">빅셀 노출순위 보고서 (11/29 확정 · 11/30 14:0x 수집분)</span></div>
       <div class="stat-line"><span class="lb">판매자배송(3P) 매출</span><span class="vl">bigcell-live.json daily[].p3 (11/24 좌식테이블 1건 21,990원 · 정산은 구매확정일 기준)</span></div>
       <div class="stat-line"><span class="lb">재고·입고 지표</span><span class="vl">빅셀 매출분석 상세보기(${STOCK.asOf} 수집일자 · 2026-11-29 14:0x 조회) + 쿠팡 윙 재고현황 스냅샷(${BC7.wing.updatedAt})</span></div>
       <div class="stat-line"><span class="lb">상품 숨김 상태</span><span class="vl">빅셀 상품 관리 > 로켓그로스 > 숨김상품 (운영 8 · 숨김 6)</span></div>
