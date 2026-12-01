@@ -1133,7 +1133,7 @@ function paintGB(){
   if(!row) return;
   if(GB.items.length) meta.textContent = GB.items.length + "개 · " + gbStamp();
   else if(GB.busy) meta.textContent = "불러오는 중…";
-  else meta.textContent = GB.err ? "업데이트 대기" : "업데이트 전";
+  else meta.textContent = GB.err ? "업데이트 대기" : (GB.updatedAt ? "통과 0건 · " + gbStamp() : "업데이트 전");
   body.style.display = GB.open ? "" : "none";
   btn.textContent = GB.open ? "접기" : "펼치기";
   btn.setAttribute("aria-pressed", String(GB.open));
