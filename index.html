@@ -3728,7 +3728,7 @@ VIEWS.settle = function(){
   ].map(([l,v,sign])=>{
     const n = (v==null)?null:Number(v);
     const cls = (l==='순이익금'||l==='실정산액'||l==='정산대상액') ? ' hl' : '';
-    return `<div class="ctile${cls}"><div class="t">${l}</div><div class="v num ${n!=null&&n<0?'up':''}">${(n==null)?'-':(sign&&n?'−':'')+won(Math.abs(n))}</div></div>`;
+    return `<div class="ctile${cls}"><div class="t">${l}</div><div class="v num ${n!=null&&n<0?'up':''}">${(n==null)?'-':(sign&&n?sign:'')+won(Math.abs(n))}</div></div>`;
   }).join('');
   return topbar('정산 · 손익', `빅셀 정산서 기준 · 로켓그로스 ${allRows.length}개 상품(운영 ${allRows.length-hiddenN} · 숨김 ${hiddenN}) · 표시 ${rows.length}개`,
       `<div class="seg">${[['month','11월 누적'],['2026-11-30','11월 30일'],['2026-11-29','11월 29일'],['2026-11-28','11월 28일'],['2026-11-27','11월 27일'],['2026-11-26','11월 26일'],['2026-11-25','11월 25일'],['2026-11-24','11월 24일'],['2026-11-23','11월 23일'],['due','입금 예정']].map(([v,l])=>`<button class="${opt.settleRange===v?'on':''}" data-act="settleRange" data-v="${v}">${v==='month'?'11월 누적 (11/01~11/30)':l}</button>`).join('')}</div>`)
