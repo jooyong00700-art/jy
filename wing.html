@@ -2294,7 +2294,7 @@ const CONFIG = {
       if (m.name !== String(d.name || "")) out[pre + "name"] = m.name; else delete out[pre + "name"];
       if (m.role !== String(d.role || "")) out[pre + "role"] = m.role; else delete out[pre + "role"];
       if (m.photo !== String(d.photo || "")) out[pre + "photo"] = m.photo; else delete out[pre + "photo"];
-      if (m.dark) out[pre + "dark"] = "1"; else delete out[pre + "dark"];
+      if (!!m.dark !== !!d.dark) out[pre + "dark"] = m.dark ? "1" : "0"; else delete out[pre + "dark"];
     });
     delete out["teamList"];   /* 예전에 저장된 배열 형식은 위 키로 풀어서 다시 저장한다 */
     return out;
