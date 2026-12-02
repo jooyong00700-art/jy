@@ -2137,7 +2137,11 @@ const CONFIG = {
       var kr = $("#footKakaoRow");
       if (kr) kr.setAttribute("hidden", "");
       var fp = $("#footPhone");
-      if (fp) fp.removeAttribute("href");
+      if (fp) {
+        /* 기본 전화번호도 바로 걸리도록 tel: 링크를 되살린다(예전에는 저장 시 링크가 사리졌음) */
+        var pn = htmlToText(fp.innerHTML).replace(/[^0-9+]/g, "");
+        if (pn) fp.setAttribute("href", "tel:" + pn);
+      }
       var fe = $("#footEmail");
       if (fe) fe.setAttribute("href", "mailto:" + htmlToText(fe.innerHTML));
     } catch (e) {}
