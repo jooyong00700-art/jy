@@ -185,6 +185,10 @@ body.menu-open .mobile-menu{max-height:440px}
 .team-marquee{position:relative;width:100%;overflow:hidden;
   -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%);
   mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%)}
+/* 한 줄 = 마키 한 줄. 데스크톱에서는 아랫줄을 숨겨 기존 1줄 슬라이드 그대로 둔다 */
+.team-row{position:relative;width:100%;min-width:0}
+.team-row--b{display:none}
+.team--1row .team-row--b{display:none!important}
 .team-track{display:flex;align-items:center;width:max-content;will-change:transform;
   animation:teamScroll var(--team-dur,22s) linear infinite}
 /* 일시정지는 마우스(정확한 포인터) 환경에서만 — 모바일 터치에서 hover가 달라붙어 마키가 멈추는 문제 방지 */
@@ -667,6 +671,15 @@ body.menu-open .mobile-menu{max-height:440px}
   .team-meta .t-name{font-size:16px}
   .team-meta .t-role{font-size:11.5px}
   .team-track{animation-duration:var(--team-dur-m,18s)}
+  /* 모바일 2줄 마키 — 윗줄은 홀수 번째, 아랫줄은 짝수 번째 팀원이 흐른다(JS가 4세트씩 그림)
+     각 줄의 이동 시간은 그 줄 카드 수에 비례시켜 두 줄의 실제 속도(px/s)를 같게 맞춘다 */
+  .team-marquee{display:flex;flex-direction:column;row-gap:11px}
+  .team-row--b{display:block}
+  .team-row--a .team-set .team-card:nth-child(even){display:none}
+  .team-row--b .team-set .team-card:nth-child(odd){display:none}
+  .team-row--a .team-track{animation-duration:var(--team-dur-a-m,var(--team-dur-m,18s))}
+  .team-row--b .team-track{animation-duration:var(--team-dur-b-m,var(--team-dur-m,18s));
+    animation-delay:var(--team-delay-b-m,-3s)}
   .hero-visual{transform:scale(.58);margin:4px 0 -277px}
 }
 /* 팀 무한 슬라이드는 이 페이지의 핵심 모션 — 모션 감소 설정에서도 멈추지 않게 예외 처리 */
@@ -675,6 +688,8 @@ body.menu-open .mobile-menu{max-height:440px}
 }
 @media (prefers-reduced-motion:reduce) and (max-width:768px){
   .team-track{animation-duration:var(--team-dur-m,18s)!important}
+  .team-row--a .team-track{animation-duration:var(--team-dur-a-m,var(--team-dur-m,18s))!important}
+  .team-row--b .team-track{animation-duration:var(--team-dur-b-m,var(--team-dur-m,18s))!important}
 }
 .no-anim .team-track{animation:none}
 @media (max-width:420px){
@@ -957,8 +972,14 @@ body.menu-open .mobile-menu{max-height:440px}
     <p class="t-lead">상담 접수부터 원고 기획·댓글 관리까지, <b>20명의 전문 인력</b>이 팀으로 움직입니다</p>
   </div>
   <div class="team-marquee">
-    <!-- 팀원 카드는 아래 teamDefaults(기본값) + Admin 저장값으로 JS가 그립니다 -->
-    <div class="team-track" id="teamTrack"></div>
+    <!-- 팀원 카드는 아래 teamDefaults(기본값) + Admin 저장값으로 JS가 그립니다
+         데스크톱은 윗줄(teamTrack) 1줄 무한 마키, 모바일은 윗줄+아랫줄(teamTrackB) 2줄로 나뉘어 흐른다 -->
+    <div class="team-row team-row--a">
+      <div class="team-track" id="teamTrack"></div>
+    </div>
+    <div class="team-row team-row--b">
+      <div class="team-track team-track--b" id="teamTrackB"></div>
+    </div>
   </div>
   <script type="application/json" id="teamDefaults">
 [
@@ -2251,6 +2272,8 @@ const CONFIG = {
        인원이 몇 명이든 끊김 없이 이어진다(-25% 이동).
      --------------------------------------------------------- */
   var TEAM_SETS = 4;
+  /* 모바일 2줄 분배 최소 인원 — 이보다 적으면 1줄로 보여준다(빈 줄이 생기지 않게) */
+  var TEAM_ROWS_MIN = 4;
   /* 기본 회전 속도 — 2026-12-02 6명 기준 44초 → 슬라이드를 2배 더 경쾌하게(22초·모바일 18초) */
   var TEAM_BASE_SEC = 22;                /* 데스크톱: 6명일 때 22초 (1.0배) */
   var TEAM_BASE_SEC_M = 18;              /* 모바일: 6명일 때 18초 (1.0배) */
@@ -2274,17 +2297,39 @@ const CONFIG = {
     var sp = teamSpeed > 0 ? teamSpeed : 1;
     return Math.max(mobile ? 6 : 8, Math.round(n * base / sp));
   }
+  /* 모바일 2줄 분배 — 위줄(.team-row--a)은 0-based 짝수 번째(=1·3·5…번째) 팀원,
+     아래줄(.team-row--b)은 홀수 번째 팀원이 보인다.
+     CSS가 a 의 짝수 nth-child, b 의 홀수 nth-child 를 숨기므로 실제 카드 수는
+     위줄 ceil(n/2), 아래줄 floor(n/2) 이다(예: 13명 → 7 + 6) */
+  function teamRowSplit(n) {
+    n = n > 0 ? n : 0;
+    if (n < TEAM_ROWS_MIN) return { rows: 1, a: n, b: 0 };
+    var a = Math.ceil(n / 2);
+    return { rows: 2, a: a, b: n - a };
+  }
   function applyTeamDur(n) {
     if (!teamTrack) teamTrack = document.getElementById("teamTrack");
     if (!teamTrack) return;
+    if (!teamMarquee) teamMarquee = document.querySelector(".team-marquee");
+    var sp = teamRowSplit(n);
     try {
       teamTrack.style.setProperty("--team-dur", teamDurSec(n, false) + "s");
       teamTrack.style.setProperty("--team-dur-m", teamDurSec(n, true) + "s");
+      if (teamMarquee) {
+        teamMarquee.style.setProperty("--team-dur-m", teamDurSec(n, true) + "s");
+        teamMarquee.style.setProperty("--team-dur-a-m", teamDurSec(sp.a, true) + "s");
+        teamMarquee.style.setProperty("--team-dur-b-m", teamDurSec(sp.b || sp.a, true) + "s");
+        teamMarquee.classList.toggle("team--1row", sp.rows === 1);
+      }
     } catch (e) {}
   }
   function speedText(n) {
     n = n || (teamEdit && teamEdit.length) || (teamState && teamState.length) || 1;
-    return teamSpeed.toFixed(1) + "배 · " + n + "명 " + teamDurSec(n, false) + "초 (모바일 " + teamDurSec(n, true) + "초)";
+    var sp = teamRowSplit(n);
+    var m = sp.rows === 2
+      ? "모바일 2줄 " + teamDurSec(sp.a, true) + "~" + teamDurSec(sp.b, true) + "초"
+      : "모바일 " + teamDurSec(n, true) + "초";
+    return teamSpeed.toFixed(1) + "배 · " + n + "명 " + teamDurSec(n, false) + "초 (" + m + ")";
   }
   function refreshSpeedLabel() {
     var el = document.getElementById("admSpeedVal");
@@ -2386,9 +2431,12 @@ const CONFIG = {
   }
 
   var teamTrack = null;
+  var teamTrackB = null;
+  var teamMarquee = null;
   function renderTeam(list) {
     if (!teamTrack) teamTrack = document.getElementById("teamTrack");
     if (!teamTrack) return;
+    if (!teamTrackB) teamTrackB = document.getElementById("teamTrackB");
     var arr = list || [];
     var n = arr.length;
     var html = "";
@@ -2416,6 +2464,8 @@ const CONFIG = {
       html += "</div>";
     }
     teamTrack.innerHTML = html;
+    /* 모바일 2줄용 아랫줄도 같은 카드 세트를 그린다(어떤 카드가 보이는지는 CSS가 나눈다) */
+    if (teamTrackB) teamTrackB.innerHTML = html;
     /* 인원 수에 비례해 이동 시간을 조절 — 1명당 속도는 같게 두고 배속(teamSpeed)을 곱한다 */
     applyTeamDur(n);
   }
