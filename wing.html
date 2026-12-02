@@ -186,7 +186,7 @@ body.menu-open .mobile-menu{max-height:440px}
   -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%);
   mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%)}
 .team-track{display:flex;align-items:center;width:max-content;will-change:transform;
-  animation:teamScroll var(--team-dur,44s) linear infinite}
+  animation:teamScroll var(--team-dur,22s) linear infinite}
 /* 일시정지는 마우스(정확한 포인터) 환경에서만 — 모바일 터치에서 hover가 달라붙어 마키가 멈추는 문제 방지 */
 @media (hover:hover) and (pointer:fine) and (min-width:1025px){
   .team-strip:hover .team-track,.team-track:focus-within{animation-play-state:paused}
@@ -666,15 +666,15 @@ body.menu-open .mobile-menu{max-height:440px}
   .team-photo{width:56px;height:56px}
   .team-meta .t-name{font-size:16px}
   .team-meta .t-role{font-size:11.5px}
-  .team-track{animation-duration:var(--team-dur-m,34s)}
+  .team-track{animation-duration:var(--team-dur-m,18s)}
   .hero-visual{transform:scale(.58);margin:4px 0 -277px}
 }
 /* 팀 무한 슬라이드는 이 페이지의 핵심 모션 — 모션 감소 설정에서도 멈추지 않게 예외 처리 */
 @media (prefers-reduced-motion:reduce){
-  .team-track{animation-duration:var(--team-dur,44s)!important;animation-iteration-count:infinite!important;animation-play-state:running!important}
+  .team-track{animation-duration:var(--team-dur,22s)!important;animation-iteration-count:infinite!important;animation-play-state:running!important}
 }
 @media (prefers-reduced-motion:reduce) and (max-width:768px){
-  .team-track{animation-duration:var(--team-dur-m,34s)!important}
+  .team-track{animation-duration:var(--team-dur-m,18s)!important}
 }
 .no-anim .team-track{animation:none}
 @media (max-width:420px){
@@ -796,6 +796,44 @@ body.menu-open .mobile-menu{max-height:440px}
 .adm-status{font-size:11px;color:#0f8b3c;font-weight:800;text-align:center;min-height:15px;margin:0;
   border-radius:8px;padding:4px 6px;transition:background .2s,color .2s}
 .adm-status.ok{background:#E4F8EC;color:#0a7a33;border:1px solid #b6e8c8}
+
+/* 슬라이드 회전 속도 조절 (Admin '팀' 탭) */
+.adm-speed > label{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.adm-speed-val{font-size:11px;font-weight:900;color:#0f8b3c;background:#EAF9F0;border:1px solid #c8ecd7;
+  border-radius:20px;padding:2px 9px;white-space:nowrap}
+.adm-speed input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:6px;
+  border:0;border-radius:6px;margin:9px 0 4px;padding:0;outline:none;cursor:pointer;
+  background:linear-gradient(90deg,#d7f0e1 0%,#0f8b3c 100%)}
+.adm-speed input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;
+  border-radius:50%;background:#fff;border:3px solid var(--green);box-shadow:0 3px 8px -2px rgba(0,120,50,.55);cursor:pointer}
+.adm-speed input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;
+  border:3px solid var(--green);cursor:pointer}
+.adm-speed-scale{display:flex;justify-content:space-between;font-size:10px;font-weight:800;color:#a9b5ae;margin-top:1px}
+.adm-speed-quick{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+
+/* 전체 공개 자동 저장 (GitHub 토큰) */
+.adm-remote{border:1.5px solid #e3ede6;border-radius:10px;background:#fff;padding:0 10px}
+.adm-remote > summary{list-style:none;cursor:pointer;font-size:11.5px;font-weight:900;color:#3a443c;
+  padding:9px 0;display:flex;align-items:center;gap:6px}
+.adm-remote > summary::-webkit-details-marker{display:none}
+.adm-remote > summary::before{content:"\25B8";color:#0f8b3c;font-size:11px;display:inline-block;transition:.2s}
+.adm-remote[open] > summary::before{transform:rotate(90deg)}
+.adm-state-dot{width:7px;height:7px;border-radius:50%;background:#c7d2cb;margin-left:auto;flex:0 0 auto}
+.adm-state-dot.on{background:var(--green);box-shadow:0 0 0 3px rgba(0,199,60,.16)}
+.adm-remote-body{padding:1px 0 10px}
+.adm-remote-body input[type=password],.adm-remote-body input[type=text]{width:100%;font-family:inherit;font-size:12.5px;
+  color:#202020;border:1.5px solid #e3ede6;background:#f8fbf9;border-radius:9px;padding:9px 11px;outline:none;margin:6px 0}
+.adm-remote-body input:focus{border-color:var(--green);background:#fff}
+.adm-remote-btns{display:flex;gap:6px}
+.adm-remote-btns button{flex:1;font-family:inherit;font-size:11.5px;font-weight:800;padding:8px 6px;border-radius:8px;
+  border:1.5px solid #dfe9e3;background:#fff;color:#3a443c;cursor:pointer;transition:.2s}
+.adm-remote-btns button:hover{border-color:var(--green);color:var(--green)}
+.adm-remote-btns button.primary{background:var(--green);border-color:var(--green);color:#fff}
+.adm-remote-btns button.primary:hover{background:#0b7a35;color:#fff}
+.adm-remote-state{font-size:10.5px;color:#7b857e;line-height:1.5;margin:6px 0 0}
+.adm-remote-state.ok{color:#0a7a33;font-weight:800}
+.adm-remote-state.err{color:#b3261e;font-weight:800}
+.adm-remote-state a{color:#0f8b3c;font-weight:800;text-decoration:underline}
 
 /* 토스트는 편집 드로어(z-index 210)보다 위에 떠야 모바일에서 저장 알림이 가려지지 않는다 */
 .toast{z-index:400}
@@ -2168,7 +2206,9 @@ const CONFIG = {
     window.WING_SETTINGS = s;
     window.WING_PHONE = s["foot.phone"] || "";
     if (s["foot.phone"]) { try { applyPhone(s["foot.phone"]); } catch (e) {} }
+    try { teamSpeed = teamSpeedValue(s["team.speed"]); } catch (e) { teamSpeed = TEAM_SPEED_DEF; }
     try { teamState = teamFromSettings(s); renderTeam(teamState); } catch (e) {}
+    try { refreshSpeedLabel(); } catch (e) {}
   }
 
   /* ---------------------------------------------------------
@@ -2204,9 +2244,47 @@ const CONFIG = {
        인원이 몇 명이든 끊김 없이 이어진다(-25% 이동).
      --------------------------------------------------------- */
   var TEAM_SETS = 4;
-  var TEAM_SEC_PER_MEMBER = 44 / 6;      /* 데스크톱: 6명일 때 44초 → 1명당 7.33초 */
-  var TEAM_SEC_PER_MEMBER_M = 34 / 6;    /* 모바일: 6명일 때 34초 */
+  /* 기본 회전 속도 — 2026-12-02 6명 기준 44초 → 슬라이드를 2배 더 경쾌하게(22초·모바일 18초) */
+  var TEAM_BASE_SEC = 22;                /* 데스크톱: 6명일 때 22초 (1.0배) */
+  var TEAM_BASE_SEC_M = 18;              /* 모바일: 6명일 때 18초 (1.0배) */
+  var TEAM_SPEED_DEF = 1;                /* 기본 배속 — scripts/apply-wing-settings.py 가 team.speed 로 이 줄을 쓴다 */
+  var TEAM_SPEED_MIN = 0.5;
+  var TEAM_SPEED_MAX = 3;
   var TEAM_MAX = 100;
+  var teamSpeed = TEAM_SPEED_DEF;        /* 현재 배속(Admin '팀' 탭 슬라이더) */
+
+  function teamSpeedValue(v) {
+    var n = parseFloat(v);
+    if (!isFinite(n) || n <= 0) n = TEAM_SPEED_DEF;
+    if (n < TEAM_SPEED_MIN) n = TEAM_SPEED_MIN;
+    if (n > TEAM_SPEED_MAX) n = TEAM_SPEED_MAX;
+    return Math.round(n * 10) / 10;
+  }
+  /* 인원 수 × 1명당 시간(기본값) ÷ 배속 → 마키가 한 바퀴 도는 초 */
+  function teamDurSec(n, mobile) {
+    n = n > 0 ? n : 1;
+    var base = (mobile ? TEAM_BASE_SEC_M : TEAM_BASE_SEC) / 6;
+    var sp = teamSpeed > 0 ? teamSpeed : 1;
+    return Math.max(mobile ? 6 : 8, Math.round(n * base / sp));
+  }
+  function applyTeamDur(n) {
+    if (!teamTrack) teamTrack = document.getElementById("teamTrack");
+    if (!teamTrack) return;
+    try {
+      teamTrack.style.setProperty("--team-dur", teamDurSec(n, false) + "s");
+      teamTrack.style.setProperty("--team-dur-m", teamDurSec(n, true) + "s");
+    } catch (e) {}
+  }
+  function speedText(n) {
+    n = n || (teamEdit && teamEdit.length) || (teamState && teamState.length) || 1;
+    return teamSpeed.toFixed(1) + "배 · " + n + "명 " + teamDurSec(n, false) + "초 (모바일 " + teamDurSec(n, true) + "초)";
+  }
+  function refreshSpeedLabel() {
+    var el = document.getElementById("admSpeedVal");
+    if (el) el.textContent = speedText((teamEdit && teamEdit.length) || 1);
+    var r = document.getElementById("admSpeed");
+    if (r && String(r.value) !== teamSpeed.toFixed(1)) r.value = teamSpeed.toFixed(1);
+  }
 
   function teamClone(list) {
     return (list || []).map(function (m) {
@@ -2331,11 +2409,8 @@ const CONFIG = {
       html += "</div>";
     }
     teamTrack.innerHTML = html;
-    /* 인원 수에 비례해 이동 시간을 늘려 카드가 지나가는 속도를 항상 같게 유지 */
-    try {
-      teamTrack.style.setProperty("--team-dur", Math.max(16, Math.round(n * TEAM_SEC_PER_MEMBER)) + "s");
-      teamTrack.style.setProperty("--team-dur-m", Math.max(12, Math.round(n * TEAM_SEC_PER_MEMBER_M)) + "s");
-    } catch (e) {}
+    /* 인원 수에 비례해 이동 시간을 조절 — 1명당 속도는 같게 두고 배속(teamSpeed)을 곱한다 */
+    applyTeamDur(n);
   }
 
   function teamRowHtml(m, i, total) {
@@ -2363,6 +2438,7 @@ const CONFIG = {
     if (!list || !teamEdit) return;
     var cnt = document.getElementById("admTeamCount");
     if (cnt) cnt.textContent = teamEdit.length + "명";
+    refreshSpeedLabel();
     list.innerHTML = teamEdit.map(function (m, i) { return teamRowHtml(m, i, teamEdit.length); }).join("");
     if (focusLast) {
       var rows = list.querySelectorAll("[data-ti]");
@@ -2374,8 +2450,30 @@ const CONFIG = {
     }
   }
 
+  /* 팀 탭 상단 — 슬라이드 회전 속도 조절 (팀 소개 아래·팀원 목록 위) */
+  function teamSpeedHtml() {
+    return '<div class="adm-sec"><h4>슬라이드 회전 속도</h4></div>' +
+      '<div class="adm-field adm-speed">' +
+        '<label>회전 배속 <span class="adm-speed-val" id="admSpeedVal">' + speedText() + '</span></label>' +
+        '<input type="range" id="admSpeed" data-tspeed="1" min="' + TEAM_SPEED_MIN + '" max="' + TEAM_SPEED_MAX +
+          '" step="0.1" value="' + teamSpeed.toFixed(1) + '" aria-label="팀원 슬라이드 회전 배속">' +
+        '<div class="adm-speed-scale"><span>느리게 0.5배</span><span>기본 1.0배</span><span>빠르게 3.0배</span></div>' +
+        '<div class="adm-speed-quick">' +
+          '<button type="button" class="adm-mini ghost" data-tset="1">1.0배 기본</button>' +
+          '<button type="button" class="adm-mini ghost" data-tset="1.5">1.5배</button>' +
+          '<button type="button" class="adm-mini ghost" data-tset="2">2배</button>' +
+          '<button type="button" class="adm-mini ghost" data-tset="2.5">2.5배</button>' +
+        '</div>' +
+        '<p class="adm-hint">조절하면 위 팀원 슬라이드 미리보기가 바로 바뀝니다. [저장 및 적용]을 눌러야 저장되며, 인원이 늘거나 줄어도 카드가 지나가는 속도는 그대로 유지됩니다.</p>' +
+      '</div>';
+  }
+
   function renderTeamEditor(body) {
     if (!teamEdit) teamEdit = teamClone(teamState);
+    var sp = document.createElement("div");
+    sp.className = "adm-team-speed";
+    sp.innerHTML = teamSpeedHtml();
+    body.appendChild(sp);
     var sec = document.createElement("div");
     sec.className = "adm-sec";
     sec.innerHTML = '<h4>팀원 목록 <span class="adm-team-count" id="admTeamCount">' + teamEdit.length + "명</span></h4>";
@@ -2447,7 +2545,20 @@ const CONFIG = {
           '<button type="button" id="admReset">기본값 초기화</button>' +
         "</div>" +
         '<input type="file" id="admImportFile" accept=".json,application/json" hidden>' +
-        '<p class="adm-note">* 저장한 내용은 이 브라우저에 보관되어 다음 방문에도 그대로 보입니다. 다른 사람에게도 적용하려면 JSON을 내보내 파일에 반영해 배포하세요.</p>' +
+        '<details class="adm-remote" id="admRemote">' +
+          '<summary><span id="admRemoteSum">전체 공개 자동 저장 (GitHub)</span><span class="adm-state-dot" id="admRemoteDot"></span></summary>' +
+          '<div class="adm-remote-body">' +
+            '<p class="adm-hint">토큰을 연결하면 [저장 및 적용] 때마다 <b>wing-settings.json</b> 이 저장소에 커밋되어 <b>모든 방문자 화면</b>에 즉시 반영됩니다. 토큰은 이 브라우저에만 보관되고 JSON 내보내기에는 포함되지 않습니다.</p>' +
+            '<input type="password" id="admToken" placeholder="github_pat_..." autocomplete="off" spellcheck="false" aria-label="GitHub 토큰">' +
+            '<div class="adm-remote-btns">' +
+              '<button type="button" class="primary" id="admTokenSave">토큰 연결</button>' +
+              '<button type="button" id="admTokenClear">연결 해제</button>' +
+            '</div>' +
+            '<p class="adm-remote-state" id="admRemoteState"></p>' +
+            '<p class="adm-hint">발급: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Fine-grained token</a> → Repository access: jooyong00700-art/jy → Permissions: Contents = Read and write</p>' +
+          '</div>' +
+        '</details>' +
+        '<p class="adm-note">* 저장한 내용은 이 브라우저에 보관되고, 위 GitHub 연결을 켜면 모든 방문자에게 함께 반영됩니다.</p>' +
       "</div>";
 
     $("#admTabs").addEventListener("click", function (e) {
@@ -2470,6 +2581,11 @@ const CONFIG = {
     $("#admImport").addEventListener("click", function () { $("#admImportFile").click(); });
     $("#admReset").addEventListener("click", doReset);
     $("#admImportFile").addEventListener("change", doImport);
+    var tokenSaveBtn = $("#admTokenSave");
+    if (tokenSaveBtn) tokenSaveBtn.addEventListener("click", onTokenSave);
+    var tokenClearBtn = $("#admTokenClear");
+    if (tokenClearBtn) tokenClearBtn.addEventListener("click", onTokenClear);
+    try { refreshRemoteUI(); } catch (e) {}
     panel.addEventListener("click", onPanelClick);
     panel.addEventListener("change", onPanelChange);
     panel.addEventListener("input", onPanelInput);
@@ -2538,6 +2654,13 @@ const CONFIG = {
   }
 
   function onPanelInput(e) {
+    var spr = e.target.closest("[data-tspeed]");
+    if (spr) {
+      teamSpeed = teamSpeedValue(spr.value);
+      applyTeamDur((teamEdit && teamEdit.length) || 1);
+      refreshSpeedLabel();
+      return;
+    }
     var tinp = e.target.closest("[data-tk]");
     if (tinp) {
       if (!teamEdit) return;
@@ -2558,6 +2681,13 @@ const CONFIG = {
   }
 
   function onPanelClick(e) {
+    var tset = e.target.closest("[data-tset]");
+    if (tset) {
+      teamSpeed = teamSpeedValue(tset.getAttribute("data-tset"));
+      applyTeamDur((teamEdit && teamEdit.length) || 1);
+      refreshSpeedLabel();
+      return;
+    }
     var tpick = e.target.closest("[data-tpick]");
     if (tpick) {
       var ti = parseInt(tpick.getAttribute("data-tpick"), 10);
@@ -2677,6 +2807,197 @@ const CONFIG = {
   }
 
   /* ---------------------------------------------------------
+     전체 공개 자동 저장 — wing-settings.json + GitHub Contents API
+     · 페이지는 main 브랜치의 wing-settings.json 을 읽어 내장 기본값 위에 적용한다.
+     · 관리자 브라우저에 GitHub 토큰(Fine-grained PAT)이 있으면
+       [저장 및 적용] 때마다 파일을 커밋해 모든 방문자에게 즉시 반영한다.
+     · 토큰은 SKEY 와 분리된 TKEY 에만 보관하므로 JSON 내보내기에 절대 포함되지 않는다.
+     --------------------------------------------------------- */
+  var TKEY = "wingAdmin.ghToken";
+  var GH_OWNER = "jooyong00700-art";
+  var GH_REPO = "jy";
+  var GH_BRANCH = "main";
+  var REMOTE_FILE = "wing-settings.json";
+  var REMOTE_RAW = "https://raw.githubusercontent.com/" + GH_OWNER + "/" + GH_REPO + "/" + GH_BRANCH + "/" + REMOTE_FILE;
+  var GH_API = "https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO + "/contents/" + REMOTE_FILE;
+
+  function ghToken() {
+    try { return String(localStorage.getItem(TKEY) || ""); } catch (e) { return ""; }
+  }
+  function setGhToken(v) {
+    try { if (v) localStorage.setItem(TKEY, v); else localStorage.removeItem(TKEY); } catch (e) {}
+    refreshRemoteUI();
+  }
+  function b64utf8(str) {
+    var bytes = new TextEncoder().encode(str), bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function hhmm() {
+    var d = new Date();
+    var p = function (n) { return n < 10 ? "0" + n : "" + n; };
+    return p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+  function setRemoteState(kind, msg) {
+    var el = document.getElementById("admRemoteState");
+    if (!el) return;
+    el.className = "adm-remote-state" + (kind ? " " + kind : "");
+    el.innerHTML = msg;
+  }
+  function refreshRemoteUI() {
+    var tk = ghToken();
+    var dot = document.getElementById("admRemoteDot");
+    if (dot) dot.classList.toggle("on", !!tk);
+    var sum = document.getElementById("admRemoteSum");
+    if (sum) sum.textContent = tk ? "전체 공개 자동 저장 (GitHub) · 연결됨" : "전체 공개 자동 저장 (GitHub)";
+    var clr = document.getElementById("admTokenClear");
+    if (clr) clr.disabled = !tk;
+    var st = document.getElementById("admRemoteState");
+    if (st && !st.textContent) {
+      st.className = "adm-remote-state";
+      st.textContent = tk
+        ? "토큰이 연결되어 있습니다. [저장 및 적용]을 누르면 모든 방문자 화면에 반영됩니다."
+        : "토큰이 없으면 저장은 이 브라우저에만 됩니다. 토큰을 연결하면 모든 방문자에게 바로 반영됩니다.";
+    }
+  }
+
+  function verifyToken(token, cb) {
+    fetch("https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO, {
+      headers: { "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json" },
+      cache: "no-store"
+    }).then(function (r) {
+      if (r.status === 401) { cb(false, "토큰이 올바르지 않거나 만료되었습니다. 다시 발급받아 주세요."); return null; }
+      if (r.status === 404) { cb(false, "이 토큰으로는 " + GH_OWNER + "/" + GH_REPO + " 저장소에 접근할 수 없습니다. Repository access를 확인하세요."); return null; }
+      if (!r.ok) { cb(false, "GitHub 응답 오류 (HTTP " + r.status + ")"); return null; }
+      return r.json().then(function (j) {
+        var perm = (j && j.permissions) || {};
+        if (!perm.push && !perm.admin && !perm.maintain) {
+          cb(false, "읽기 권한만 있습니다. Permissions → Contents 를 Read and write 로 발급하세요.");
+          return;
+        }
+        cb(true, "연결됨 · " + GH_OWNER + "/" + GH_REPO + " 쓰기 권한 확인 (" + hhmm() + ")");
+      });
+    }).catch(function () {
+      cb(false, "GitHub에 연결하지 못했습니다. 네트워크를 확인해 주세요.");
+    });
+  }
+
+  function pushRemote(settings) {
+    var token = ghToken();
+    if (!token) return;
+    var body = {};
+    for (var k in settings) if (settings.hasOwnProperty(k)) body[k] = settings[k];
+    if (!body._updatedAt) body._updatedAt = new Date().toISOString();
+    var text = JSON.stringify(body, null, 2);
+    var headers = {
+      "Authorization": "Bearer " + token,
+      "Accept": "application/vnd.github+json",
+      "Content-Type": "application/json"
+    };
+    setRemoteState("", "전체 공개 저장 중… (" + Math.round(text.length / 1024) + "KB)");
+    if (text.length > 900000) {
+      setRemoteState("err", "설정 용량이 " + Math.round(text.length / 1024) + "KB 로 큽니다. Admin에서 올린 사진이 많으면 GitHub 저장이 실패할 수 있습니다.");
+    }
+
+    function getSha(cb) {
+      fetch(GH_API + "?ref=" + GH_BRANCH, { headers: headers, cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { cb(j && j.sha ? j.sha : ""); })
+        .catch(function () { cb(""); });
+    }
+
+    function put(sha, retried) {
+      var payload = {
+        message: "wing-settings: 웹 관리자에서 저장 (" + stamp() + ")",
+        content: b64utf8(text),
+        branch: GH_BRANCH
+      };
+      if (sha) payload.sha = sha;
+      fetch(GH_API, { method: "PUT", headers: headers, body: JSON.stringify(payload) })
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (j) {
+            return { ok: r.ok, status: r.status, j: j };
+          });
+        })
+        .then(function (res) {
+          if (res.ok) {
+            persist(body);   /* 이 브라우저도 원격과 같은 시각·같은 내용으로 맞춘다 */
+            setRemoteState("ok", "전체 공개 저장 완료 · " + hhmm() + " (모든 방문자에게 반영)");
+            toast("모든 방문자 화면에 저장 완료!");
+            return;
+          }
+          if (res.status === 409 && !retried) { getSha(function (s2) { put(s2, true); }); return; }
+          var why = (res.j && res.j.message) ? escHtml(res.j.message) : ("HTTP " + res.status);
+          if (res.status === 401 || res.status === 403) why += " — 토큰 권한(Contents: Read and write)을 확인하세요";
+          setRemoteState("err", "전체 공개 저장 실패: " + why);
+          toast("이 브라우저에는 저장됐지만 전체 반영에 실패했습니다 (" + why + ")");
+        })
+        .catch(function () {
+          setRemoteState("err", "전체 공개 저장 실패: 네트워크 오류 (이 브라우저에는 저장됨)");
+          toast("전체 반영 실패: 네트워크 오류. 이 브라우저에는 저장됐습니다.");
+        });
+    }
+
+    getSha(function (sha) { put(sha, false); });
+  }
+
+  function onTokenSave() {
+    var inp = document.getElementById("admToken");
+    var v = inp ? String(inp.value || "").replace(/^\s+|\s+$/g, "") : "";
+    if (!v) { setRemoteState("err", "토큰을 붙여넣어 주세요."); return; }
+    if (!/^(github_pat_|ghp_)/.test(v)) { setRemoteState("err", "GitHub 토큰이 아닌 것 같습니다. github_pat_ 또는 ghp_ 로 시작해야 합니다."); return; }
+    setRemoteState("", "토큰 확인 중…");
+    verifyToken(v, function (ok, msg) {
+      if (ok) {
+        setGhToken(v);
+        if (inp) inp.value = "";
+        setRemoteState("ok", msg);
+        toast("GitHub 토큰을 연결했습니다. 이제 [저장 및 적용]이 모든 방문자에게 반영됩니다.");
+      } else {
+        setRemoteState("err", msg);
+      }
+    });
+  }
+  function onTokenClear() {
+    if (!window.confirm("GitHub 토큰 연결을 해제할까요? (이후에는 이 브라우저에만 저장됩니다)")) return;
+    setGhToken("");
+    setRemoteState("", "토큰 연결을 해제했습니다. 저장은 이 브라우저에만 됩니다.");
+    toast("GitHub 토큰 연결을 해제했습니다.");
+  }
+
+  /* 페이지 로드 시 원격 공개 설정 읽기 — 실패해도 내장 기본값으로 정상 동작 */
+  function remoteTs(o) {
+    var t = Date.parse((o && o._updatedAt) || "");
+    return isFinite(t) ? t : 0;
+  }
+  function visibleKeys(o) {
+    return Object.keys(o || {}).filter(function (k) { return k.charAt(0) !== "_"; });
+  }
+  function loadRemote() {
+    if (!window.fetch || !window.TextEncoder) return;
+    fetch(REMOTE_RAW + "?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (o) {
+        if (!o || typeof o !== "object" || Array.isArray(o)) return;
+        if (!visibleKeys(o).length) return;   /* {} 이면 내장 기본값이 그대로 보인다 */
+        var local = load();
+        if (visibleKeys(local).length && remoteTs(o) <= remoteTs(local)) return;   /* 이 브라우저에 더 최신 값이 있음 */
+        var clean = {}, n = 0;
+        Object.keys(o).forEach(function (k) {
+          if (k.charAt(0) === "_") return;
+          if (typeof o[k] === "string") { clean[k] = o[k]; n++; }
+          else if (k === "teamList" && Array.isArray(o[k])) { clean[k] = o[k]; n++; }
+        });
+        if (!n) return;
+        clean._updatedAt = String(o._updatedAt || "");
+        persist(clean);      /* 원격과 로컬을 동기화 */
+        applyAll();
+        try { refreshRemoteUI(); } catch (e) {}
+      })
+      .catch(function () { /* 원격 읽기 실패 — 내장 기본값·로컬 값으로 정상 동작 */ });
+  }
+
+  /* ---------------------------------------------------------
      저장 · 내보내기 · 가져오기 · 초기화
      --------------------------------------------------------- */
   function doSave() {
@@ -2685,7 +3006,7 @@ const CONFIG = {
       var prev = load();
       for (var pk in prev) {
         if (!prev.hasOwnProperty(pk)) continue;
-        if (BYKEY[pk] || /^team\./.test(pk) || pk === "teamList") out[pk] = prev[pk];   /* 없어진 항목(예: 통신판매업)은 자동으로 정리 */
+        if (BYKEY[pk] || /^team\./.test(pk) || pk === "teamList" || pk === "_updatedAt") out[pk] = prev[pk];   /* 없어진 항목(예: 통신판매업)은 자동으로 정리 */
       }
 
       FIELDS.forEach(function (f) {
@@ -2710,6 +3031,12 @@ const CONFIG = {
 
       /* 팀원 목록 — 인원 수(team.count) + team.1.* ~ team.N.* 키로 저장 */
       out = teamToSettings(teamEdit || teamState, out);
+
+      /* 슬라이드 회전 속도 — 기본 1.0배와 다를 때만 저장(JSON 내보내기·가져오기에도 같이 실린다) */
+      var spv = teamSpeedValue(teamSpeed);
+      if (Math.abs(spv - TEAM_SPEED_DEF) < 0.001) delete out["team.speed"];
+      else out["team.speed"] = String(spv);
+      out._updatedAt = new Date().toISOString();   /* 로컬·원격 중 어느 쪽이 최신인지 비교하는 표시 */
 
       /* localStorage 가 막혀 있어도 세션 메모리로는 저장/반영한다 */
       var stored = persist(out);
@@ -2736,8 +3063,11 @@ const CONFIG = {
 
       if (!stored) {
         toast("반영했습니다. 다만 이 브라우저에서는 저장이 차단되어 새로고침하면 사라집니다.");
+      } else if (ghToken()) {
+        toast("이 브라우저에 저장됨 · 모든 방문자 화면에 반영 중…");
+        try { pushRemote(out); } catch (e) {}
       } else {
-        toast("저장 및 적용되었습니다. [화면 확인]을 눌러 반영된 화면을 보세요.");
+        toast("이 브라우저에 저장됨 (전체 반영은 아래 GitHub 토큰 연결 또는 JSON 내보내기)");
       }
     } catch (err) {
       toast("저장 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
@@ -2775,9 +3105,14 @@ const CONFIG = {
         if (!o || typeof o !== "object" || Array.isArray(o)) throw new Error("shape");
         var clean = {}, teamKeys = 0;
         Object.keys(o).forEach(function (k) {
-          if (typeof o[k] !== "string") return;
-          if (BYKEY[k] || /^team\.\d+\.(name|role|photo|dark)$/.test(k) || k === "team.count") {
-            clean[k] = o[k];
+          var val = o[k];
+          if (k === "team.speed" && (typeof val === "number" || typeof val === "string")) {
+            clean[k] = String(teamSpeedValue(val));
+            return;
+          }
+          if (typeof val !== "string") return;
+          if (BYKEY[k] || /^team\.\d+\.(name|role|photo|dark)$/.test(k) || k === "team.count" || k === "_updatedAt") {
+            clean[k] = val;
             if (/^team\./.test(k)) teamKeys++;
           }
         });
@@ -2839,6 +3174,7 @@ const CONFIG = {
     working = {};
     teamEdit = null;
     renderGroup(curGroup);
+    try { refreshRemoteUI(); } catch (e) {}
     var st = $("#admStatus");
     if (st) { st.textContent = ""; st.classList.remove("ok"); }
     var done = $("#admDone");
@@ -2899,6 +3235,8 @@ const CONFIG = {
     try { renderTeam(teamState); } catch (e) {}
   }
   if (authed()) reopenBtn.classList.add("show");
+  /* 모든 방문자 공통 값(wing-settings.json)이 있으면 비동기로 읽어 덮어 적용한다 */
+  try { loadRemote(); } catch (e) {}
 })();
 
 </script>
