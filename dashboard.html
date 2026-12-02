@@ -3879,7 +3879,7 @@ function settleVsAnalysis(){
       <tr><td class="l"><b>순이익</b><div class="cd" style="font-size:10.5px;color:var(--muted)">광고비 차감 후</div></td>
         <td class="num">${won(aMProfit)}원</td><td class="num">${won(tM.net)}원</td>
         <td class="num">${diffCell(tM.net-aMProfit,true)}</td><td class="num">${mRate(tM.net-aMProfit,aMProfit)}</td></tr>`;
-  return `<div class="card" style="margin-top:14px">${sectionHead('매출분석 vs 정산서 — 하루 단위 대조','같은 날 두 기준을 나란히 · 정산서 11/23~11/30 수집분')}
+  return `<div class="card" style="margin-top:14px">${sectionHead('매출분석 vs 정산서 — 하루 단위 대조','같은 날 두 기준을 나란히 · 정산서 11/23~12/01 수집분')}
     <div class="tbl-wrap"><table class="tbl">
       <thead><tr><th class="l">날짜</th><th>분석 판매</th><th>정산 판매</th><th>판매 차이</th>
         <th>분석 실매출<div class="th2">쿠폰 제외</div></th><th>정산 실매출<div class="th2">판매액−쿠폰</div></th><th>매출 차이</th>
@@ -3909,12 +3909,12 @@ function dueCard(){
       ${kpiCard('12월 남은 입금 예정', won(decSum)+'원', `<span class="flat">${decAhead.length}건 · 12월 전체 ${decRows.length}건(12/1 지급완료)</span>`)}
       ${kpiCard('11월 실정산(마감)', won(SETTLE.month.total.actual)+'원', `<span class="flat">순이익 ${wonW(SETTLE.month.total.net)} · 판매 ${won(SETTLE.month.total.qty)}개</span>`)}
     </div>`
-  + `<div class="card">${sectionHead('쿠팡 정산금 입금 일정','대시보드 캘린더의 💳 배지와 같은 데이터 · 2026-12-01 14:0x 빅셀 캘린더 확인')}
+  + `<div class="card">${sectionHead('쿠팡 정산금 입금 일정','대시보드 캘린더의 💳 배지와 같은 데이터 · 2026-12-02 14:1x 빅셀 캘린더 확인')}
     <div class="tbl-wrap"><table class="tbl">
       <thead><tr><th class="l">입금일</th><th>요일</th><th>판매자배송</th><th>로켓그로스</th><th>합계</th><th>비중</th></tr></thead>
       <tbody>${rows.map(d=>{
         const sum = d.seller+d.rfm;
-        return `<tr><td class="l"><b>${d.d}</b></td><td>${DOW[dateObj(d.d).getDay()]}</td>
+        return `<tr><td class="l"><b>${d.d}</b>${d.paidActual?` <span class="pill ok" title="실제 지급 ${won(d.paidActual)}원 (빅셀 예상 ${won(d.seller+d.rfm)}원)">지급완료</span>`:''}</td><td>${DOW[dateObj(d.d).getDay()]}</td>
           <td class="num">${won(d.seller)}</td><td class="num">${won(d.rfm)}</td>
           <td class="num"><b>${wonW(sum)}</b></td>
           <td class="num"><div class="inv-bar" style="display:inline-block;width:90px;vertical-align:middle"><i style="width:${sum/total*100*2.2>100?100:sum/total*100*2.2}%;background:#2f6bff"></i></div></td></tr>`;
