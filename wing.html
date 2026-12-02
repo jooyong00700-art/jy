@@ -186,7 +186,7 @@ body.menu-open .mobile-menu{max-height:440px}
   -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%);
   mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%)}
 .team-track{display:flex;align-items:center;width:max-content;will-change:transform;
-  animation:teamScroll 44s linear infinite}
+  animation:teamScroll var(--team-dur,44s) linear infinite}
 /* 일시정지는 마우스(정확한 포인터) 환경에서만 — 모바일 터치에서 hover가 달라붙어 마키가 멈추는 문제 방지 */
 @media (hover:hover) and (pointer:fine) and (min-width:1025px){
   .team-strip:hover .team-track,.team-track:focus-within{animation-play-state:paused}
@@ -213,6 +213,8 @@ body.menu-open .mobile-menu{max-height:440px}
 .team-meta{display:grid;gap:1px;min-width:0}
 .team-meta .t-name{font-size:20px;font-weight:900;letter-spacing:-.9px;color:#1b1b1b;line-height:1.25;white-space:nowrap}
 .team-meta .t-role{font-size:13px;font-weight:800;color:var(--green-d);letter-spacing:.2px;line-height:1.4}
+/* 사진이 없을 때 이름 첫 글자를 보여주는 자리 */
+.team-photo .t-initial{display:grid;place-items:center;width:100%;height:100%;font-size:26px;font-weight:900;color:var(--green-d);background:var(--green-l);line-height:1}
 
 /* ---------- 차별화 3가지 ---------- */
 .diff{background:var(--soft)}
@@ -664,15 +666,15 @@ body.menu-open .mobile-menu{max-height:440px}
   .team-photo{width:56px;height:56px}
   .team-meta .t-name{font-size:16px}
   .team-meta .t-role{font-size:11.5px}
-  .team-track{animation-duration:34s}
+  .team-track{animation-duration:var(--team-dur-m,34s)}
   .hero-visual{transform:scale(.58);margin:4px 0 -277px}
 }
 /* 팀 무한 슬라이드는 이 페이지의 핵심 모션 — 모션 감소 설정에서도 멈추지 않게 예외 처리 */
 @media (prefers-reduced-motion:reduce){
-  .team-track{animation-duration:44s!important;animation-iteration-count:infinite!important;animation-play-state:running!important}
+  .team-track{animation-duration:var(--team-dur,44s)!important;animation-iteration-count:infinite!important;animation-play-state:running!important}
 }
 @media (prefers-reduced-motion:reduce) and (max-width:768px){
-  .team-track{animation-duration:34s!important}
+  .team-track{animation-duration:var(--team-dur-m,34s)!important}
 }
 .no-anim .team-track{animation:none}
 @media (max-width:420px){
@@ -761,6 +763,18 @@ body.menu-open .mobile-menu{max-height:440px}
 .adm-mini:hover{background:#f2fbf6}
 .adm-mini.ghost{color:#7b857e;border-color:#e2eae5}
 .adm-hint{font-size:10.5px;color:#a3ada6;line-height:1.45;margin:4px 0 0}
+/* 팀원 목록 — 동적 추가·삭제 편집 */
+.adm-team-row .adm-team-grid{display:flex;gap:10px;align-items:flex-start}
+.adm-team-inputs{display:grid;gap:6px;flex:1 1 auto;min-width:0}
+.adm-field .adm-team-inputs input[type=text]{padding:7px 9px;font-size:12.5px}
+.adm-team-btns{display:flex;flex-direction:column;gap:5px;flex:0 0 auto}
+.adm-mini.danger{color:#b3261e;border-color:#f0d2cf}
+.adm-mini.danger:hover{background:#fdf2f1}
+.adm-mini[disabled]{opacity:.45;cursor:not-allowed}
+.adm-team-count{font-size:11px;font-weight:800;color:#7b857e;margin-left:4px}
+.adm-add{width:100%;margin:2px 0 4px;padding:11px;border:1.5px dashed #bfe3cb;border-radius:10px;
+  background:#f7fdf9;color:var(--green-d);font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;transition:.2s}
+.adm-add:hover{background:#eefaf3;border-color:var(--green)}
 .adm-foot{margin-top:auto;border-top:1px solid #eef2ef;
   padding:11px 16px 13px;padding-bottom:max(14px,env(safe-area-inset-bottom));
   display:grid;gap:8px;background:#fbfdfc;flex:0 0 auto;position:relative;z-index:2}
@@ -905,113 +919,19 @@ body.menu-open .mobile-menu{max-height:440px}
     <p class="t-lead">상담 접수부터 원고 기획·댓글 관리까지, <b>20명의 전문 인력</b>이 팀으로 움직입니다</p>
   </div>
   <div class="team-marquee">
-    <div class="team-track">
-    <div class="team-set">
-      <article class="team-card">
-        <div class="team-photo"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-1-leejuyong.png" alt="이주용 대표" width="76" height="76" loading="eager" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-1-leejuyong.png'"></div>
-        <div class="team-meta"><p class="t-name">이주용</p><p class="t-role">대표</p></div>
-      </article>
-      <article class="team-card">
-        <div class="team-photo"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-2.jpg" alt="윤강빈 이사" width="76" height="76" loading="eager" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-2.jpg'"></div>
-        <div class="team-meta"><p class="t-name">윤강빈</p><p class="t-role">이사</p></div>
-      </article>
-      <article class="team-card">
-        <div class="team-photo team-photo--dark"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-3-leehojin.jpg" alt="이호진 부장" width="76" height="76" loading="eager" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-3-leehojin.jpg'"></div>
-        <div class="team-meta"><p class="t-name">이호진</p><p class="t-role">부장</p></div>
-      </article>
-      <article class="team-card">
-        <div class="team-photo"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-4.jpg" alt="이찬혁 팀장" width="76" height="76" loading="eager" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-4.jpg'"></div>
-        <div class="team-meta"><p class="t-name">이찬혁</p><p class="t-role">팀장</p></div>
-      </article>
-      <article class="team-card">
-        <div class="team-photo"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-5.jpg" alt="우태균 팀장" width="76" height="76" loading="eager" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-5.jpg'"></div>
-        <div class="team-meta"><p class="t-name">우태균</p><p class="t-role">팀장</p></div>
-      </article>
-      <article class="team-card">
-        <div class="team-photo"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-6.jpg" alt="김덕영 실장" width="76" height="76" loading="eager" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-6.jpg'"></div>
-        <div class="team-meta"><p class="t-name">김덕영</p><p class="t-role">실장</p></div>
-      </article>
-    </div>
-    <div class="team-set" aria-hidden="true">
-      <article class="team-card">
-        <div class="team-photo"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-1-leejuyong.png" alt="이주용 대표" width="76" height="76" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-1-leejuyong.png'"></div>
-        <div class="team-meta"><p class="t-name">이주용</p><p class="t-role">대표</p></div>
-      </article>
-      <article class="team-card">
-        <div class="team-photo"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-2.jpg" alt="윤강빈 이사" width="76" height="76" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-2.jpg'"></div>
-        <div class="team-meta"><p class="t-name">윤강빈</p><p class="t-role">이사</p></div>
-      </article>
-      <article class="team-card">
-        <div class="team-photo team-photo--dark"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-3-leehojin.jpg" alt="이호진 부장" width="76" height="76" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-3-leehojin.jpg'"></div>
-        <div class="team-meta"><p class="t-name">이호진</p><p class="t-role">부장</p></div>
-      </article>
-      <article class="team-card">
-        <div class="team-photo"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-4.jpg" alt="이찬혁 팀장" width="76" height="76" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-4.jpg'"></div>
-        <div class="team-meta"><p class="t-name">이찬혁</p><p class="t-role">팀장</p></div>
-      </article>
-      <article class="team-card">
-        <div class="team-photo"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-5.jpg" alt="우태균 팀장" width="76" height="76" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-5.jpg'"></div>
-        <div class="team-meta"><p class="t-name">우태균</p><p class="t-role">팀장</p></div>
-      </article>
-      <article class="team-card">
-        <div class="team-photo"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-6.jpg" alt="김덕영 실장" width="76" height="76" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-6.jpg'"></div>
-        <div class="team-meta"><p class="t-name">김덕영</p><p class="t-role">실장</p></div>
-      </article>
-    </div>
-    <div class="team-set" aria-hidden="true">
-      <article class="team-card">
-        <div class="team-photo"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-1-leejuyong.png" alt="이주용 대표" width="76" height="76" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-1-leejuyong.png'"></div>
-        <div class="team-meta"><p class="t-name">이주용</p><p class="t-role">대표</p></div>
-      </article>
-      <article class="team-card">
-        <div class="team-photo"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-2.jpg" alt="윤강빈 이사" width="76" height="76" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-2.jpg'"></div>
-        <div class="team-meta"><p class="t-name">윤강빈</p><p class="t-role">이사</p></div>
-      </article>
-      <article class="team-card">
-        <div class="team-photo team-photo--dark"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-3-leehojin.jpg" alt="이호진 부장" width="76" height="76" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-3-leehojin.jpg'"></div>
-        <div class="team-meta"><p class="t-name">이호진</p><p class="t-role">부장</p></div>
-      </article>
-      <article class="team-card">
-        <div class="team-photo"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-4.jpg" alt="이찬혁 팀장" width="76" height="76" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-4.jpg'"></div>
-        <div class="team-meta"><p class="t-name">이찬혁</p><p class="t-role">팀장</p></div>
-      </article>
-      <article class="team-card">
-        <div class="team-photo"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-5.jpg" alt="우태균 팀장" width="76" height="76" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-5.jpg'"></div>
-        <div class="team-meta"><p class="t-name">우태균</p><p class="t-role">팀장</p></div>
-      </article>
-      <article class="team-card">
-        <div class="team-photo"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-6.jpg" alt="김덕영 실장" width="76" height="76" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-6.jpg'"></div>
-        <div class="team-meta"><p class="t-name">김덕영</p><p class="t-role">실장</p></div>
-      </article>
-    </div>
-    <div class="team-set" aria-hidden="true">
-      <article class="team-card">
-        <div class="team-photo"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-1-leejuyong.png" alt="이주용 대표" width="76" height="76" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-1-leejuyong.png'"></div>
-        <div class="team-meta"><p class="t-name">이주용</p><p class="t-role">대표</p></div>
-      </article>
-      <article class="team-card">
-        <div class="team-photo"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-2.jpg" alt="윤강빈 이사" width="76" height="76" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-2.jpg'"></div>
-        <div class="team-meta"><p class="t-name">윤강빈</p><p class="t-role">이사</p></div>
-      </article>
-      <article class="team-card">
-        <div class="team-photo team-photo--dark"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-3-leehojin.jpg" alt="이호진 부장" width="76" height="76" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-3-leehojin.jpg'"></div>
-        <div class="team-meta"><p class="t-name">이호진</p><p class="t-role">부장</p></div>
-      </article>
-      <article class="team-card">
-        <div class="team-photo"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-4.jpg" alt="이찬혁 팀장" width="76" height="76" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-4.jpg'"></div>
-        <div class="team-meta"><p class="t-name">이찬혁</p><p class="t-role">팀장</p></div>
-      </article>
-      <article class="team-card">
-        <div class="team-photo"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-5.jpg" alt="우태균 팀장" width="76" height="76" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-5.jpg'"></div>
-        <div class="team-meta"><p class="t-name">우태균</p><p class="t-role">팀장</p></div>
-      </article>
-      <article class="team-card">
-        <div class="team-photo"><img src="https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-6.jpg" alt="김덕영 실장" width="76" height="76" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/team/member-6.jpg'"></div>
-        <div class="team-meta"><p class="t-name">김덕영</p><p class="t-role">실장</p></div>
-      </article>
-    </div>
-    </div>
+    <!-- 팀원 카드는 아래 teamDefaults(기본값) + Admin 저장값으로 JS가 그립니다 -->
+    <div class="team-track" id="teamTrack"></div>
   </div>
+  <script type="application/json" id="teamDefaults">
+[
+  {"name": "이주용", "role": "대표", "photo": "https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-1-leejuyong.png", "fallback": "assets/team/member-1-leejuyong.png", "dark": false},
+  {"name": "윤강빈", "role": "이사", "photo": "https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-2.jpg", "fallback": "assets/team/member-2.jpg", "dark": false},
+  {"name": "이호진", "role": "부장", "photo": "https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-3-leehojin.jpg", "fallback": "assets/team/member-3-leehojin.jpg", "dark": true},
+  {"name": "이찬혁", "role": "팀장", "photo": "https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-4.jpg", "fallback": "assets/team/member-4.jpg", "dark": false},
+  {"name": "우태균", "role": "팀장", "photo": "https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-5.jpg", "fallback": "assets/team/member-5.jpg", "dark": false},
+  {"name": "김덕영", "role": "실장", "photo": "https://raw.githubusercontent.com/jooyong00700-art/jy/main/assets/team/member-6.jpg", "fallback": "assets/team/member-6.jpg", "dark": false}
+]
+  </script>
 </section>
 
 <!-- ================= 차별화 3가지 ================= -->
@@ -2066,14 +1986,10 @@ const CONFIG = {
   F("hero", "hero.btn1", "버튼 1 문구", ".hero-btns .lbl", { sec: "버튼" });
   F("hero", "hero.btn2", "버튼 2 문구", "#heroCall");
 
-  /* ── 팀원 슬라이드 (6명) ── */
+  /* ── 팀원 슬라이드 (인원은 Admin에서 동적 추가·삭제) ── */
   F("team", "team.kicker", "팀 소개 상단 문구", ".team-head .t-kicker");
   F("team", "team.lead", "팀 소개 문장", ".team-head .t-lead", { area: true, hint: "**별표 두 개**로 감싼 부분은 초록 굵게 표시됩니다." });
-  for (var ti = 1; ti <= 6; ti++) {
-    F("team", "team." + ti + ".name", "팀원 " + ti + " · 이름", ".team-set .team-card" + NC(ti) + " .t-name", { sec: "팀원 " + ti });
-    F("team", "team." + ti + ".role", "팀원 " + ti + " · 직책", ".team-set .team-card" + NC(ti) + " .t-role");
-    F("team", "team." + ti + ".photo", "팀원 " + ti + " · 프로필 사진", ".team-set .team-card" + NC(ti) + " img", { type: "img" });
-  }
+  /* 이름·직책·사진은 아래 '팀원 목록' 편집기에서 다룬다(인원 수 제한 없음). */
 
   /* ── 차별화 3가지 ── */
   F("diff", "diff.kicker", "차별화 · 상단 문구", "#section02 .center-tit .kicker");
@@ -2248,6 +2164,7 @@ const CONFIG = {
     window.WING_SETTINGS = s;
     window.WING_PHONE = s["foot.phone"] || "";
     if (s["foot.phone"]) { try { applyPhone(s["foot.phone"]); } catch (e) {} }
+    try { teamState = teamFromSettings(s); renderTeam(teamState); } catch (e) {}
   }
 
   /* ---------------------------------------------------------
@@ -2275,6 +2192,201 @@ const CONFIG = {
   var savedCache = {};
   var curGroup = "brand";
   var panelBuilt = false;
+
+  /* ---------------------------------------------------------
+     팀원 목록 — 기본값(#teamDefaults) + 저장값으로 동적 렌더
+     · Admin '팀' 탭에서 팀원을 추가·삭제·편집한다(최소 1명).
+     · 메인 무한 슬라이드는 항상 같은 목록 4세트를 그려
+       인원이 몇 명이든 끊김 없이 이어진다(-25% 이동).
+     --------------------------------------------------------- */
+  var TEAM_SETS = 4;
+  var TEAM_SEC_PER_MEMBER = 44 / 6;      /* 데스크톱: 6명일 때 44초 → 1명당 7.33초 */
+  var TEAM_SEC_PER_MEMBER_M = 34 / 6;    /* 모바일: 6명일 때 34초 */
+  var TEAM_MAX = 100;
+
+  function teamClone(list) {
+    return (list || []).map(function (m) {
+      return {
+        name: String(m && m.name != null ? m.name : ""),
+        role: String(m && m.role != null ? m.role : ""),
+        photo: String(m && m.photo != null ? m.photo : ""),
+        fallback: String(m && m.fallback != null ? m.fallback : ""),
+        dark: !!(m && m.dark)
+      };
+    });
+  }
+
+  function teamDefaults() {
+    var el = document.getElementById("teamDefaults");
+    var list = [];
+    if (el) {
+      try {
+        var a = JSON.parse(el.textContent || "[]");
+        if (Array.isArray(a)) list = a;
+      } catch (e) {}
+    }
+    return teamClone(list);
+  }
+
+  var DEFAULT_TEAM = teamDefaults();
+  var teamState = teamClone(DEFAULT_TEAM);
+  var teamEdit = null;
+
+  /* 저장값 → 현재 팀원 배열
+     · teamList 배열이 있으면 그대로 사용(사진·검은 배경까지 정확히 보존)
+     · 없으면 team.1.* ~ team.N.* 키와 team.count 로 복원(예전 저장본·JSON 호환) */
+  function teamFromSettings(s) {
+    s = s || {};
+    if (Array.isArray(s.teamList)) {
+      var arr = teamClone(s.teamList).filter(function (m) {
+        return !!(m.name || m.role || m.photo);
+      });
+      if (arr.length) return arr;
+    }
+    var maxIdx = 0;
+    Object.keys(s).forEach(function (k) {
+      var mm = /^team\.(\d+)\.(name|role|photo|dark)$/.exec(k);
+      if (mm) maxIdx = Math.max(maxIdx, parseInt(mm[1], 10));
+    });
+    var cnt = parseInt(s["team.count"], 10);
+    var n = (cnt > 0) ? cnt : Math.max(DEFAULT_TEAM.length, maxIdx);
+    if (!(n > 0)) n = 1;
+    n = Math.min(n, TEAM_MAX);
+    var out = [];
+    for (var i = 1; i <= n; i++) {
+      var d = teamClone([DEFAULT_TEAM[i - 1] || {}])[0];
+      var pre = "team." + i + ".";
+      var has = function (part) { return Object.prototype.hasOwnProperty.call(s, pre + part); };
+      var hasPhoto = has("photo");
+      out.push({
+        name: has("name") ? String(s[pre + "name"]) : d.name,
+        role: has("role") ? String(s[pre + "role"]) : d.role,
+        photo: hasPhoto ? String(s[pre + "photo"]) : d.photo,
+        fallback: hasPhoto ? "" : d.fallback,
+        dark: has("dark") ? String(s[pre + "dark"]) === "1" : (hasPhoto ? false : d.dark)
+      });
+    }
+    return out;
+  }
+
+  /* 현재 팀원 배열 → 저장 형식(team.count + team.N.*)
+     · 기존 6명 저장본과 같은 키를 써서 예전 JSON·localStorage와 호환된다 */
+  function teamToSettings(list, out) {
+    out = out || {};
+    var tlist = teamClone(list && list.length ? list : DEFAULT_TEAM);
+    tlist.forEach(function (m) {
+      m.name = String(m.name || "").replace(/^\s+|\s+$/g, "");
+      m.role = String(m.role || "").replace(/^\s+|\s+$/g, "");
+    });
+    var tcount = tlist.length;
+    Object.keys(out).forEach(function (k) {
+      var mm = /^team\.(\d+)\.(name|role|photo|dark)$/.exec(k);
+      if (mm && parseInt(mm[1], 10) > tcount) delete out[k];
+    });
+    out["team.count"] = String(tcount);
+    tlist.forEach(function (m, li) {
+      var d = DEFAULT_TEAM[li] || {};
+      var pre = "team." + (li + 1) + ".";
+      if (m.name !== String(d.name || "")) out[pre + "name"] = m.name; else delete out[pre + "name"];
+      if (m.role !== String(d.role || "")) out[pre + "role"] = m.role; else delete out[pre + "role"];
+      if (m.photo !== String(d.photo || "")) out[pre + "photo"] = m.photo; else delete out[pre + "photo"];
+      if (m.dark) out[pre + "dark"] = "1"; else delete out[pre + "dark"];
+    });
+    delete out["teamList"];   /* 예전에 저장된 배열 형식은 위 키로 풀어서 다시 저장한다 */
+    return out;
+  }
+
+  var teamTrack = null;
+  function renderTeam(list) {
+    if (!teamTrack) teamTrack = document.getElementById("teamTrack");
+    if (!teamTrack) return;
+    var arr = list || [];
+    var n = arr.length;
+    var html = "";
+    for (var set = 0; set < TEAM_SETS; set++) {
+      html += '<div class="team-set"' + (set ? ' aria-hidden="true"' : "") + ">";
+      for (var i = 0; i < n; i++) {
+        var m = arr[i] || {};
+        var name = m.name || "팀원";
+        var role = m.role || "";
+        var alt = escAttr(name + (role ? " " + role : ""));
+        var media;
+        if (m.photo) {
+          var onerr = (m.fallback && m.photo.indexOf("data:") !== 0)
+            ? " onerror=\"this.onerror=null;this.src='" + escAttr(m.fallback) + "'\"" : "";
+          media = '<img src="' + escAttr(m.photo) + '" alt="' + alt + '" width="76" height="76" loading="' +
+            (set ? "lazy" : "eager") + '" decoding="async"' + onerr + ">";
+        } else {
+          media = '<span class="t-initial" aria-hidden="true">' + escHtml(String(name).slice(0, 1) || "?") + "</span>";
+        }
+        html += '<article class="team-card">' +
+          '<div class="team-photo' + (m.dark ? " team-photo--dark" : "") + '">' + media + "</div>" +
+          '<div class="team-meta"><p class="t-name">' + escHtml(name) + '</p><p class="t-role">' + escHtml(role) + "</p></div>" +
+          "</article>";
+      }
+      html += "</div>";
+    }
+    teamTrack.innerHTML = html;
+    /* 인원 수에 비례해 이동 시간을 늘려 카드가 지나가는 속도를 항상 같게 유지 */
+    try {
+      teamTrack.style.setProperty("--team-dur", Math.max(16, Math.round(n * TEAM_SEC_PER_MEMBER)) + "s");
+      teamTrack.style.setProperty("--team-dur-m", Math.max(12, Math.round(n * TEAM_SEC_PER_MEMBER_M)) + "s");
+    } catch (e) {}
+  }
+
+  function teamRowHtml(m, i, total) {
+    var thumb = m.photo
+      ? '<img class="adm-thumb" alt="미리보기" src="' + escAttr(m.photo) + '">'
+      : '<span class="adm-thumb empty">기본</span>';
+    return '<div class="adm-field adm-team-row" data-ti="' + i + '">' +
+      '<label>팀원 ' + (i + 1) + "</label>" +
+      '<div class="adm-team-grid">' + thumb +
+        '<div class="adm-team-inputs">' +
+          '<input type="text" data-tk="name" placeholder="이름" value="' + escAttr(m.name) + '">' +
+          '<input type="text" data-tk="role" placeholder="직책 (예: 팀장)" value="' + escAttr(m.role) + '">' +
+        "</div>" +
+        '<div class="adm-team-btns">' +
+          '<button type="button" class="adm-mini" data-tpick="' + i + '" title="프로필 사진 업로드">사진</button>' +
+          '<button type="button" class="adm-mini ghost" data-tclear="' + i + '" title="사진 지우기">지우기</button>' +
+          '<button type="button" class="adm-mini danger" data-tdel="' + i + '"' + (total <= 1 ? " disabled" : "") + ">삭제</button>" +
+        "</div>" +
+        '<input type="file" accept="image/*" data-tfile="' + i + '" hidden>' +
+      "</div></div>";
+  }
+
+  function refreshTeamEditor(focusLast) {
+    var list = document.getElementById("admTeamList");
+    if (!list || !teamEdit) return;
+    var cnt = document.getElementById("admTeamCount");
+    if (cnt) cnt.textContent = teamEdit.length + "명";
+    list.innerHTML = teamEdit.map(function (m, i) { return teamRowHtml(m, i, teamEdit.length); }).join("");
+    if (focusLast) {
+      var rows = list.querySelectorAll("[data-ti]");
+      var last = rows[rows.length - 1];
+      var inp = last ? last.querySelector('[data-tk="name"]') : null;
+      if (inp) {
+        try { inp.focus(); inp.scrollIntoView({ block: "center" }); } catch (e) {}
+      }
+    }
+  }
+
+  function renderTeamEditor(body) {
+    if (!teamEdit) teamEdit = teamClone(teamState);
+    var sec = document.createElement("div");
+    sec.className = "adm-sec";
+    sec.innerHTML = '<h4>팀원 목록 <span class="adm-team-count" id="admTeamCount">' + teamEdit.length + "명</span></h4>";
+    body.appendChild(sec);
+    var list = document.createElement("div");
+    list.id = "admTeamList";
+    list.innerHTML = teamEdit.map(function (m, i) { return teamRowHtml(m, i, teamEdit.length); }).join("");
+    body.appendChild(list);
+    var add = document.createElement("button");
+    add.type = "button";
+    add.className = "adm-add";
+    add.setAttribute("data-tadd", "1");
+    add.textContent = "+ 팀원 추가";
+    body.appendChild(add);
+  }
 
   function workingValue(f) {
     if (Object.prototype.hasOwnProperty.call(working, f.k)) return working[f.k];
@@ -2417,10 +2529,20 @@ const CONFIG = {
       shown++;
     });
     if (!shown) body.innerHTML = '<p class="adm-note">이 섹션에는 편집할 항목이 없습니다.</p>';
+    if (g === "team") renderTeamEditor(body);
     body.scrollTop = 0;
   }
 
   function onPanelInput(e) {
+    var tinp = e.target.closest("[data-tk]");
+    if (tinp) {
+      if (!teamEdit) return;
+      var trow = tinp.closest("[data-ti]");
+      var tix = trow ? parseInt(trow.getAttribute("data-ti"), 10) : -1;
+      var tk = tinp.getAttribute("data-tk");
+      if (teamEdit[tix] && (tk === "name" || tk === "role")) teamEdit[tix][tk] = tinp.value;
+      return;
+    }
     var inp = e.target.closest("[data-fk]");
     if (!inp) return;
     var k = inp.getAttribute("data-fk");
@@ -2432,6 +2554,43 @@ const CONFIG = {
   }
 
   function onPanelClick(e) {
+    var tpick = e.target.closest("[data-tpick]");
+    if (tpick) {
+      var ti = parseInt(tpick.getAttribute("data-tpick"), 10);
+      var tfin = panel.querySelector('[data-tfile="' + ti + '"]');
+      if (tfin) tfin.click();
+      return;
+    }
+    var tclr = e.target.closest("[data-tclear]");
+    if (tclr) {
+      var ci = parseInt(tclr.getAttribute("data-tclear"), 10);
+      if (teamEdit && teamEdit[ci]) {
+        teamEdit[ci].photo = "";
+        teamEdit[ci].fallback = "";
+        teamEdit[ci].dark = false;
+        refreshTeamEditor();
+      }
+      return;
+    }
+    var tdel = e.target.closest("[data-tdel]");
+    if (tdel) {
+      if (!teamEdit) return;
+      var di = parseInt(tdel.getAttribute("data-tdel"), 10);
+      if (teamEdit.length <= 1) { toast("팀원은 최소 1명 이상 있어야 합니다."); return; }
+      if (!teamEdit[di]) return;
+      var removed = teamEdit.splice(di, 1)[0];
+      refreshTeamEditor();
+      toast((removed.name || "팀원") + "을(를) 목록에서 뺐습니다. [저장 및 적용]을 눌러 반영하세요.");
+      return;
+    }
+    var tadd = e.target.closest("[data-tadd]");
+    if (tadd) {
+      if (!teamEdit) return;
+      if (teamEdit.length >= TEAM_MAX) { toast("팀원은 최대 " + TEAM_MAX + "명까지 추가할 수 있습니다."); return; }
+      teamEdit.push({ name: "", role: "", photo: "", fallback: "", dark: false });
+      refreshTeamEditor(true);
+      return;
+    }
     var pick = e.target.closest("[data-pick]");
     if (pick) {
       var k = pick.getAttribute("data-pick");
@@ -2449,6 +2608,27 @@ const CONFIG = {
   }
 
   function onPanelChange(e) {
+    var tfi = e.target.closest("[data-tfile]");
+    if (tfi) {
+      var tix = parseInt(tfi.getAttribute("data-tfile"), 10);
+      var tfile = tfi.files && tfi.files[0];
+      if (tfile && teamEdit && teamEdit[tix]) {
+        (function (idx) {
+          pickImage(tfile, 512, false).then(function (dataUrl) {
+            if (!teamEdit[idx]) return;
+            teamEdit[idx].photo = dataUrl;
+            teamEdit[idx].fallback = "";
+            teamEdit[idx].dark = false;
+            refreshTeamEditor();
+            toast("사진을 불러왔습니다. [저장 및 적용]을 눌러주세요.");
+          }).catch(function () {
+            toast("이미지를 읽지 못했습니다. 다른 파일로 시도해 주세요.");
+          });
+        })(tix);
+      }
+      tfi.value = "";
+      return;
+    }
     var fi = e.target.closest("[data-file]");
     if (!fi) return;
     var k = fi.getAttribute("data-file");
@@ -2501,7 +2681,7 @@ const CONFIG = {
       var prev = load();
       for (var pk in prev) {
         if (!prev.hasOwnProperty(pk)) continue;
-        if (BYKEY[pk]) out[pk] = prev[pk];   /* 없어진 항목(예: 통신판매업)은 자동으로 정리 */
+        if (BYKEY[pk] || /^team\./.test(pk) || pk === "teamList") out[pk] = prev[pk];   /* 없어진 항목(예: 통신판매업)은 자동으로 정리 */
       }
 
       FIELDS.forEach(function (f) {
@@ -2524,12 +2704,16 @@ const CONFIG = {
         } catch (e) { /* 필드 하나가 실패해도 저장은 계속 */ }
       });
 
+      /* 팀원 목록 — 인원 수(team.count) + team.1.* ~ team.N.* 키로 저장 */
+      out = teamToSettings(teamEdit || teamState, out);
+
       /* localStorage 가 막혀 있어도 세션 메모리로는 저장/반영한다 */
       var stored = persist(out);
       imgPending = {};
       working = {};
 
       try { applyAll(); } catch (e) {}
+      teamEdit = teamClone(teamState);
       try { renderGroup(curGroup); } catch (e) {}
 
       var st = $("#admStatus");
@@ -2585,14 +2769,21 @@ const CONFIG = {
       try {
         var o = JSON.parse(fr.result);
         if (!o || typeof o !== "object" || Array.isArray(o)) throw new Error("shape");
-        var clean = {};
+        var clean = {}, teamKeys = 0;
         Object.keys(o).forEach(function (k) {
-          if (BYKEY[k] && typeof o[k] === "string") clean[k] = o[k];
+          if (typeof o[k] !== "string") return;
+          if (BYKEY[k] || /^team\.\d+\.(name|role|photo|dark)$/.test(k) || k === "team.count") {
+            clean[k] = o[k];
+            if (/^team\./.test(k)) teamKeys++;
+          }
         });
+        /* 새 형식(배열)으로 내보낸 파일도 그대로 받아들인다 */
+        if (Array.isArray(o.teamList) && o.teamList.length) clean.teamList = o.teamList;
         var okStore = persist(clean);
         imgPending = {};
         working = {};
         applyAll();
+        teamEdit = teamClone(teamState);
         renderGroup(curGroup);
         var done = $("#admDone");
         if (done) done.hidden = false;
@@ -2612,6 +2803,7 @@ const CONFIG = {
     imgPending = {};
     working = {};
     applyAll();
+    teamEdit = teamClone(teamState);
     renderGroup(curGroup);
     var st = $("#admStatus");
     if (st) { st.textContent = "기본값으로 초기화되었습니다"; st.classList.add("ok"); }
@@ -2641,6 +2833,7 @@ const CONFIG = {
   function openPanel() {
     buildPanel();
     working = {};
+    teamEdit = null;
     renderGroup(curGroup);
     var st = $("#admStatus");
     if (st) { st.textContent = ""; st.classList.remove("ok"); }
@@ -2699,6 +2892,7 @@ const CONFIG = {
   else {
     window.WING_SETTINGS = {};
     window.WING_PHONE = "";
+    try { renderTeam(teamState); } catch (e) {}
   }
   if (authed()) reopenBtn.classList.add("show");
 })();
