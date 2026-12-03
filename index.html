@@ -1987,6 +1987,19 @@ const STOCK = {
   ],
   total:{stock:2617, value:22323972, inbound:0, inboundValue:0, daily:81, keep:0, returns:241, retRate:10}
 };
+/* ---------- 건조대 창고 입고 메모 (2026-12-03 사용자 전달 · 참고용) ----------
+   창고 실입고 기준 기록. 빅셀 매출분석·정산서의 기존 원가표와 순수익 산식에는 쓰지 않는다. */
+const DRYER_INBOUND = {
+  qty: 5532,
+  amount: 51008802,          /* 입고서 3건 합계: 35,732,107 + 7,613,018 + 7,663,677 */
+  unit: 9221,                /* 51,008,802 ÷ 5,532 = 9,220.68 → 개당 9,221원 */
+  unitExact: '9,220.68',
+  invoices: [35732107, 7613018, 7663677],
+  history: [
+    {d:'2026-11-13', qty:2766},
+    {d:'2026-11-26', qty:2766}
+  ]
+};
 /* 입고 필요 기준: 품절예상일 30일 이내 또는 재고 0인데 판매 이력이 있는 상품 */
 function stockNeedInbound(r){
   if(!r) return false;
@@ -4003,6 +4016,26 @@ VIEWS.stock = function(){
       ${kpiCard('입고 필요', need.length+'종', `<span class="flat">${need.length?need.map(x=>esc(x.p.short)).join(' · '):'없음'} · 품절예상 30일 내</span><div class="flat" style="font-size:10.5px">빅셀 카드 기준(14일 내) ${near14.length}건</div>`, {accent:true})}
       ${kpiCard('쿠팡보관비', wonW(T.keep), `<span class="flat">이번달 · 반품 ${T.returns}건(${T.retRate}%)</span>`)}
     </div>`
+  + `<div class="card" style="margin-bottom:14px; border-color:#ffe1a8; background:#fffdf6">
+    ${sectionHead('📝 건조대 창고 입고 메모', '창고 실입고 기준 · 2026-12-03 기록')}
+    <div class="card-b">
+      <div class="two" style="gap:20px">
+        <div>
+          <div class="stat-line"><span class="lb">총 입고</span><span class="vl">${won(DRYER_INBOUND.qty)}개</span></div>
+          <div class="stat-line"><span class="lb">총 입고금액</span><span class="vl">${won(DRYER_INBOUND.amount)}원</span></div>
+          <div class="stat-line"><span class="lb">개당 원가</span><span class="vl" style="color:#2158c9">${won(DRYER_INBOUND.unit)}원 <span class="flat" style="font-size:11.5px; font-weight:600">(${DRYER_INBOUND.unitExact}원)</span></span></div>
+        </div>
+        <div>
+          ${DRYER_INBOUND.history.map(h=>`<div class="stat-line"><span class="lb">${h.d} 입고</span><span class="vl">${won(h.qty)}개</span></div>`).join('')}
+          <div class="stat-line"><span class="lb">입고서</span><span class="vl" style="font-size:11.5px; font-weight:700">${DRYER_INBOUND.invoices.map(v=>won(v)).join(' + ')}원</span></div>
+        </div>
+      </div>
+      <div class="hint" style="margin-top:10px; line-height:1.7">
+        입고서 3건 합계 <b>${won(DRYER_INBOUND.amount)}원</b> ÷ <b>${won(DRYER_INBOUND.qty)}개</b> = <b>${DRYER_INBOUND.unitExact}원</b> → 개당 <b>${won(DRYER_INBOUND.unit)}원</b>. 창고 입고는 2026-11-13 · 2026-11-26 두 번, 각 ${won(DRYER_INBOUND.history[0].qty)}개입니다.<br>
+        이 카드는 <b>창고 실입고 참고 메모</b>입니다 — 빅셀 매출분석·정산서의 기존 원가표와 순수익 산식은 그대로 두었습니다.
+      </div>
+    </div>
+  </div>`
   + `<div class="card">
     <div class="filterbar" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:11px 14px; border-bottom:1px solid var(--line2)">
       <div class="seg"><button class="${opt.stockOnlyNeed?'':'on'}" data-act="stockFilter" data-v="all">전체 상품 ${all.length}</button><button class="${opt.stockOnlyNeed?'on':''}" data-act="stockFilter" data-v="need">입고필요 상품만 ${need.length}</button></div>
