@@ -1,6 +1,51 @@
 {
-  "updatedAt": "2026-12-02 07:09",
-  "date": "2026-12-02",
-  "note": "골드박스 100개 전량 로드 · 판매자로켓 6건 모두 제외 품목(간식·청소기·슬리퍼·차렵이불·패딩바지·두부과자) → 신규 확정 0건",
-  "items": []
+  "updatedAt": "2026-12-03 07:08",
+  "date": "2026-12-03",
+  "items": [
+    {
+      "productId": "8489228699",
+      "name": "보넬라 먼지없는 알러지케어 침대패드 고정밴드, 그레이",
+      "price": 22900,
+      "orig": 24960,
+      "discount": 8,
+      "reviews": "(7,230)",
+      "thumb": "https://thumbnail.coupangcdn.com/thumbnails/remote/292x292ex/image/vendor_inventory/b51c/7903801a53dbdbdf76a50505ee1a7278bd6abf4c85624d89a1fc7c8b1f50.jpg",
+      "url": "https://www.coupang.com/vp/products/8489228699?itemId=24602387481&vendorItemId=91582300065",
+      "cny": 18.6,
+      "krw": 5580,
+      "url1688": "https://detail.1688.com/offer/861869425642.html",
+      "match": "四季通用加厚磨毛夹棉床笠单件 防滑床垫保护套 ¥18.60/개(1件 ¥16.74, 90x200~200x220cm) — 夏邑县羽圣梦家纺厂(입주 3년, 4성 공급망, 품질 99.6%, 재구매율 50.1%, 4,300+평가 4.6, 100支床品榜 2위). 사양: 화섬 磨毛(기모) 표면·夹棉绗缝·高弹松紧 밴드로 '먼지없는 알러지케어+고정밴드'와 같은 계열. 단, 1688은 床笠(사방 전개형)이고 쿠팡은 코너 고정밴드형 침대패드로 고정 방식은 다름",
+      "collectedAt": "12/03 07:08"
+    },
+    {
+      "productId": "8690634475",
+      "name": "내추럴 풍성 볼륨 정수리 부분 가발, 1개, 앞머리X - 다크브라운",
+      "price": 54800,
+      "orig": 54900,
+      "discount": 0,
+      "reviews": "(1,279)",
+      "thumb": "https://thumbnail.coupangcdn.com/thumbnails/remote/292x292ex/image/vendor_inventory/d03e/7962a0ab3b279e92bb3fd72ed69ebeacba2e5593cd28a77df21030d38849.jpg",
+      "url": "https://www.coupang.com/vp/products/8690634475?itemId=27689801800&vendorItemId=93617877108",
+      "cny": 72.0,
+      "krw": 21600,
+      "url1688": "https://detail.1688.com/offer/864141900612.html",
+      "match": "假发片女全真发头顶补发轻薄补发块 (白钻网914, 9X14cm, 직발 20/30cm) ¥72.00(2개부터, 1개 ¥76.00) — 许昌元瑞辰工艺品有限公司(입주 4년, 4성 공급망, 품질 99.7%, 재구매율 43.1%, 轻薄头顶假发片榜 1위, 재고 1.9만盒+). 사양: 인모(真人发丝)·기계직, 색상 자연색/深棕色/摩카棕 — 쿠팡 '다크브라운·앞머리X 정수리 부분 가발'과 같은 계열(동일 브랜드·금형은 아님). 참고: 쿠팡 카드 할인率은 54,900→54,800으로 사실상 0%",
+      "collectedAt": "12/03 07:08"
+    },
+    {
+      "productId": "9454935475",
+      "name": "키루에 슬라이딩 리빙박스 옷장정리 슬라이딩 수납함 접이식 슬라이딩 옷정리트레이, 5개, 화이트",
+      "price": 22000,
+      "orig": 54000,
+      "discount": 59,
+      "reviews": "(992)",
+      "thumb": "https://thumbnail.coupangcdn.com/thumbnails/remote/292x292ex/image/vendor_inventory/7553/b819da6ff84c4ebc4d163ae22d45dd574b57129a8dabc1d4f03893500aed.jpg",
+      "url": "https://www.coupang.com/vp/products/9454935475?itemId=28130734482&vendorItemId=96284161638",
+      "cny": 37.5,
+      "krw": 11250,
+      "url1688": "https://detail.1688.com/offer/735127683796.html",
+      "match": "可伸缩衣服收纳箱塑料抽屉盒子(PP, 可折叠·可伸缩·可叠加) ¥7.50/개(2개부터, 1개 ¥12.50, 10cm~30cm 5단 높이) — 台州乐乐米家居用品有限公司(입주 11년, 4성 공급망, 품질 99.9%, 재구매율 57%, 평가 2만+, 4.9만+건). 쿠팡 5개 세트 → 5×¥7.50 = ¥37.50. 쿠팡은 '슬라이딩 옷정리 트레이'로 서랍 인출형, 1688은 접이식 수납함으로 용도는 같은 계열",
+      "collectedAt": "12/03 07:08"
+    }
+  ]
 }
