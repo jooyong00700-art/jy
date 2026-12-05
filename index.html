@@ -3906,7 +3906,7 @@ VIEWS.ads = function(){
       ${kpiCard('전환 판매량', won(t.qty)+'개', `<span class="flat">전환율 ${pct1(cvr)}%</span>`)}
       ${kpiCard('광고 순이익금', (netAd<0?'−':'')+won(Math.abs(netAd)), `<span class="${netAd<0?'down':'up'}">${netAd<0?'광고비가 이익금을 넘음':'흑자 · 순이익율 '+pct1(netAd/t.conv*100)+'%'}</span>`)}
     </div>`
-  + `<div class="card">${sectionHead('캠페인별 성과','광고비 · 전환매출 · 수익률 · 효율')}
+  + `<div class="card">${sectionHead('캠페인별 성과','12/02 빅셀 확정 기준 · 광고비 · 전환매출 · 수익률 · 효율 (위 날짜별 표가 광고센터 최신 확정치)'})
       <div class="tbl-wrap"><table class="tbl">
         <thead><tr><th class="l">캠페인</th><th>광고비</th><th>전환매출</th><th>수익률</th><th>노출</th><th>클릭</th><th>클릭률</th><th>CPC</th><th>판매</th><th>전환율</th><th>이익금</th><th>순이익금</th></tr></thead>
         <tbody>${CAMPAIGNS.slice().sort((a,b)=>b.cost-a.cost).map(c=>{
