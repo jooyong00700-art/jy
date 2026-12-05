@@ -1704,10 +1704,12 @@ const AD_DAILY_FALLBACK = [
   {d:'2026-12-05', imp:null, clk:null, ctr:null, cpc:null, qty:null, cvr:null, cost:17904, conv:null, roas:null, live:true}
 ];
 let AD_DAILY = null;   /* bigcell-live.json(adDaily) 을 읽으면 여기에 담긴다 */
+/* 표 표시 순서는 최신 날짜가 위(내림차순) — 사용자 요청 "광고보여지는 순서는 최근날짜가 위로"
+   (합계·검산은 순서와 무관하므로 이 순서를 그대로 써도 된다) */
 function adDailyRows(){
   const src = (Array.isArray(AD_DAILY) && AD_DAILY.length) ? AD_DAILY : AD_DAILY_FALLBACK;
   return src.filter(r=>r && typeof r.d==='string' && /^\d{4}-\d{2}-\d{2}$/.test(r.d))
-    .slice().sort((a,b)=> a.d<b.d ? -1 : (a.d>b.d ? 1 : 0));
+    .slice().sort((a,b)=> a.d<b.d ? 1 : (a.d>b.d ? -1 : 0));
 }
 /* 확정된 날(전환 판매수 있음)만 합계·평균에 넣고, 당일 광고비는 따로 센다 */
 function adDailyTotals(rows){
@@ -3526,7 +3528,7 @@ function adCampaignTable(rows, full){
   const f = opt.adCamp || 'all';
   const days = [];
   rows.forEach(r=>{ let g = days.find(x=>x.d===r.d); if(!g){ g = {d:r.d, rows:[]}; days.push(g); } g.rows.push(r); });
-  days.sort((a,b)=> a.d<b.d ? -1 : (a.d>b.d ? 1 : 0));
+  days.sort((a,b)=> a.d<b.d ? 1 : (a.d>b.d ? -1 : 0));   /* 최신 날짜가 맨 위(내림차순) */
   let body = '';
   days.forEach(g=>{
     g.rows.sort((a,b)=> ADC_ORDER.indexOf(a.key)-ADC_ORDER.indexOf(b.key));
@@ -3563,10 +3565,11 @@ function adCampaignCard(o){
   const omitted = ((AD_CAMP_META || AD_CAMPAIGN_META_FALLBACK).omittedDays || []);
   const omTxt = omitted.map(x=>`${x.d.slice(5).replace('-','/')} 노출 ${won(x.imp)}회(${esc(x.detail)})`).join(', ');
   const auto = (Array.isArray(AD_CAMP) && AD_CAMP.length);
+  const ds = list.map(r=>r.d).sort();   /* 표는 최신순이지만 기간 표기는 오름차순 첫~끝 */
   return `<div class="card" style="margin-bottom:14px;border-color:#c7d8ff">
     <div class="card-h">
       <div><h2>📅 12월 날짜별 광고 성과 <span class="tag">광고별</span></h2><div class="sub">쿠팡 광고센터 맞춤보고서 · 날짜마다 광고(캠페인)별 노출 · 클릭 · 전환율 · 평균 CPC · ROAS</div></div>
-      <span class="pill">${fmtDate(list[0].d)}~${fmtDate(list[list.length-1].d)} · 확정 ${t.days}일</span>
+      <span class="pill">${fmtDate(ds[0])}~${fmtDate(ds[ds.length-1])} · 확정 ${t.days}일</span>
     </div>
     ${adcChips()}
     <div class="tbl-wrap adc-wrap"><table class="tbl">${adcHead(full)}<tbody>${adCampaignTable(list, full)}</tbody></table></div>
