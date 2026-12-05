@@ -4116,13 +4116,14 @@ VIEWS.ads = function(){
   + adCampaignCard({full:true})
   + adCampaignTotalsTable()
   + adDailyFullCard()
+  + `<div class="note" style="margin:2px 0 8px">📌 아래 4개 카드와 '캠페인별 성과' 표는 <b>12/02 빅셀 확정</b> 기준입니다(이익금·광고 순이익 포함). 위 표들은 쿠팡 광고센터 기준이라 같은 날 수익률 숫자가 다를 수 있습니다.</div>
   + `<div class="kpis" style="margin-bottom:14px">
-      ${kpiCard('광고비', won(t.cost)+'원', `<span class="flat">전환매출 ${wonW(t.conv)}</span>`, {accent:true})}
-      ${kpiCard('광고수익률', pct1(roas)+'%', `<span class="flat">클릭당 비용 ${wonW(cpc)}</span>`)}
-      ${kpiCard('전환 판매량', won(t.qty)+'개', `<span class="flat">전환율 ${pct1(cvr)}%</span>`)}
-      ${kpiCard('광고 순이익금', (netAd<0?'−':'')+won(Math.abs(netAd)), `<span class="${netAd<0?'down':'up'}">${netAd<0?'광고비가 이익금을 넘음':'흑자 · 순이익율 '+pct1(netAd/t.conv*100)+'%'}</span>`)}
+      ${kpiCard('광고비 <span class="tag">12/02</span>', won(t.cost)+'원', `<span class="flat">전환매출 ${wonW(t.conv)}</span>`, {accent:true})}
+      ${kpiCard('광고수익률 <span class="tag">12/02</span>', pct1(roas)+'%', `<span class="flat">클릭당 비용 ${wonW(cpc)}</span>`)}
+      ${kpiCard('전환 판매량 <span class="tag">12/02</span>', won(t.qty)+'개', `<span class="flat">전환율 ${pct1(cvr)}%</span>`)}
+      ${kpiCard('광고 순이익금 <span class="tag">12/02</span>', (netAd<0?'−':'')+won(Math.abs(netAd)), `<span class="${netAd<0?'down':'up'}">${netAd<0?'광고비가 이익금을 넘음':'흑자 · 순이익율 '+pct1(netAd/t.conv*100)+'%'}</span>`)}
     </div>`
-  + `<div class="card">${sectionHead('캠페인별 성과','12/02 빅셀 확정 기준 · 광고비 · 전환매출 · 수익률 · 효율 (위 날짜별 표가 광고센터 최신 확정치)')}
+  + `<div class="card">${sectionHead('캠페인별 성과 (12/02 빅셀 확정)','빅셀 광고 캠페인 분석 기준 — 이익금 · 광고 순이익까지 (위 표는 광고센터 맞춤보고서 기준이라 수익률 숫자가 다름)')}
       <div class="tbl-wrap"><table class="tbl">
         <thead><tr><th class="l">캠페인</th><th>광고비</th><th>전환매출</th><th>수익률</th><th>노출</th><th>클릭</th><th>클릭률</th><th>CPC</th><th>판매</th><th>전환율</th><th>이익금</th><th>순이익금</th></tr></thead>
         <tbody>${CAMPAIGNS.slice().sort((a,b)=>b.cost-a.cost).map(c=>{
