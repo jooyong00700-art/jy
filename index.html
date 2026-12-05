@@ -3505,15 +3505,15 @@ function adcCells(v, full){
   const roas = v.roas!=null ? '<b class="'+adRoasCls(v.roas)+'">'+Number(v.roas).toFixed(2)+'%</b>' : (pend ? '<span class="flat">익일 확정</span>' : '<span class="flat">—</span>');
   let h = `<td class="num">${imp}</td><td class="num">${clk}</td>`;
   if(full) h += `<td class="num">${ctr}</td><td class="num">${qty}</td>`;
-  h += `<td class="num">${cvr}</td><td class="num">${cpc}</td>`;
-  if(full) h += `<td class="num">${cost}</td><td class="num">${conv}</td>`;
+  h += `<td class="num">${cvr}</td><td class="num">${cpc}</td><td class="num">${cost}</td>`;
+  if(full) h += `<td class="num">${conv}</td>`;
   return h + `<td class="num">${roas}</td>`;
 }
 function adcHead(full){
   return '<thead><tr><th class="l">날짜</th><th class="l">광고</th><th>노출수</th><th>클릭수</th>'
     + (full ? '<th>클릭률</th><th>전환 판매수</th>' : '')
-    + '<th>전환율</th><th>평균 CPC</th>'
-    + (full ? '<th>광고비<span class="flat">(VAT별도)</span></th><th>광고 전환매출</th>' : '')
+    + '<th>전환율</th><th>평균 CPC</th><th>광고비<span class="flat">(VAT별도)</span></th>'
+    + (full ? '<th>광고 전환매출</th>' : '')
     + '<th>ROAS</th></tr></thead>';
 }
 /* 날짜별 공식 합계 — adDaily(광고센터 보고서) 우선, 없으면 행 합산 */
@@ -3558,10 +3558,10 @@ function adCampaignCard(o){
   const list = rows.filter(r=>adcMatch(r,f));
   if(!list.length) return '';
   const t = (f==='all') ? adDailyTotals(adDailyRows()) : adCampaignSum(list);
-  const ranks = (f==='all') ? adCampaignTotals('all').filter(a=>a.roas!=null).slice(0,4)
-    .map(a=>`${esc(a.short)} <b>${a.roas.toFixed(0)}%</b>`).join(' · ') : '';
+  const ranks = (f==='all') ? adCampaignTotals('all').filter(a=>a.roas!=null)
+    .map(a=>`${esc(a.short)} <b>${won(Math.round(a.roas))}%</b>`).join(' · ') : '';
   const omitted = ((AD_CAMP_META || AD_CAMPAIGN_META_FALLBACK).omittedDays || []);
-  const omTxt = omitted.map(x=>`${x.d.slice(5).replace('-','/')} ${won(x.imp)}회(${esc(x.detail)})`).join(', ');
+  const omTxt = omitted.map(x=>`${x.d.slice(5).replace('-','/')} 노출 ${won(x.imp)}회(${esc(x.detail)})`).join(', ');
   const auto = (Array.isArray(AD_CAMP) && AD_CAMP.length);
   return `<div class="card" style="margin-bottom:14px;border-color:#c7d8ff">
     <div class="card-h">
