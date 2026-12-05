@@ -3570,7 +3570,7 @@ function adCampaignCard(o){
   return `<div class="card" style="margin-bottom:14px;border-color:#c7d8ff">
     <div class="card-h">
       <div><h2>📅 12월 날짜별 광고 성과 <span class="tag">광고별</span></h2><div class="sub">쿠팡 광고센터 맞춤보고서 · 날짜마다 광고(캠페인)별 노출 · 클릭 · 전환율 · 평균 CPC · ROAS</div></div>
-      <span class="pill">${fmtDate(rows[0].d)}~${fmtDate(rows[rows.length-1].d)} · 확정 ${t.days}일</span>
+      <span class="pill">${fmtDate(list[0].d)}~${fmtDate(list[list.length-1].d)} · 확정 ${t.days}일</span>
     </div>
     ${adcChips()}
     <div class="tbl-wrap adc-wrap"><table class="tbl">${adcHead(full)}<tbody>${adCampaignTable(list, full)}</tbody></table></div>
