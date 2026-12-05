@@ -174,6 +174,25 @@ table.tbl th.hl-col, table.tbl td.hl-col{background:#eef4ff; box-shadow:inset 1p
 table.tbl tbody tr:hover{background:#fafbff}
 table.tbl tr.total td{background:#f6f9ff; font-weight:800; border-top:2px solid #dbe4f7}
 table.tbl tr.total td:first-child{color:var(--ink)}
+/* ---------- 📅 날짜별 · 광고(캠페인)별 성과 표 (2026-12-05) ---------- */
+.adc-wrap table.tbl th, .adc-wrap table.tbl td{padding:7px 10px; font-size:12.5px}
+.adc-wrap table.tbl th{font-size:11.5px}
+.adc-date{vertical-align:top; background:#fbfcff}
+.adc-date b{display:block; font-size:12.5px; letter-spacing:-.2px}
+.adc-date .wd{font-size:10.5px; color:var(--muted); font-weight:700; margin-top:1px}
+.adc-b{display:inline-block; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:6px; white-space:nowrap; letter-spacing:-.2px}
+.adc-b.g-rack{background:#e8f0ff; color:#2456c8}
+.adc-b.g-ins{background:#fff2df; color:#a2620a}
+.adc-b.g-old{background:#eef1f7; color:#6b7690}
+.adc-sub{display:block; font-size:10px; color:var(--muted); font-weight:700; margin-top:2px; white-space:nowrap}
+tr.adc-daytot td{background:#f3f7ff; font-weight:800; border-top:1px solid #dbe4f7}
+tr.adc-daytot td.adc-lbl{text-align:left; color:#5f6b85; font-size:11.5px; font-weight:800}
+tr.adc-daytot td.adc-lbl small{font-weight:700; color:var(--muted)}
+.adc-chips{display:flex; flex-wrap:wrap; align-items:center; gap:4px; padding:10px 14px 3px; border-bottom:1px solid var(--line2); background:#fcfdff}
+.adc-chips .mini{margin:0 2px 6px 0}
+.adc-chips .lb{font-size:11px; font-weight:800; color:#5f6b85; margin-right:4px}
+.adc-live{font-size:9.5px; font-weight:800; color:#c2410c; background:#fff1e4; border-radius:5px; padding:1px 5px; margin-left:4px; vertical-align:1px}
+@media (max-width:820px){ .adc-wrap table.tbl th, .adc-wrap table.tbl td{padding:6px 8px; font-size:11.5px} .adc-b{font-size:10px; padding:2px 6px} }
 .tbl .prod{display:flex; align-items:center; gap:9px; text-align:left}
 .thumb{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#e9eefb,#dfe7f8); display:grid; place-items:center; font-size:15px; flex:0 0 34px}
 .prod .nm{font-weight:700; font-size:13px; letter-spacing:-.2px}
@@ -1709,6 +1728,98 @@ function adDailyTotals(rows){
 }
 function adRoasCls(v){ return v==null ? '' : (v>=700 ? 'up' : (v<500 ? 'down' : '')); }
 
+/* ---------- 📅 날짜별 · 광고(캠페인)별 성과 (쿠팡 광고센터 > 광고보고서 > 맞춤 보고서, 캠페인 단위) ----------
+   한 행 = 하루 × 캠페인. 출처: downloads/2620261205_A01050593_custom_report.xlsx (2026-12-01~12-05, 키워드 7,164행)
+   · imp 노출 · clk 클릭 · ctr 클릭률(%) · qty 전환 판매수 · cvr 전환율(%) = 판매수÷클릭 · cpc 평균 CPC = 광고비÷클릭
+   · cost 광고비(VAT 별도) · conv 광고 전환매출 · roas = conv÷cost×100
+   · 전환은 맞춤보고서 '14일' 열(광고보고서 하루치 값과 일치). '1일' 열 값은 qty1·conv1 에 함께 보관.
+   · 광고비는 키워드 행 합산이라 일별 보고서 총액보다 12/01 35 · 12/02 41 · 12/03 34 · 12/04 22원 많다(원단위 반올림).
+   · live:true = 당일(쿠팡 윙 실시간 캠페인 광고비만, 노출·클릭·전환은 익일 확정).
+   · bigcell-live.json 의 adCampaignDaily 를 읽으면 이 내장값을 대체하고, 오늘 행은 live.campaigns 로 덮어쓴다. */
+const AD_CAMPAIGN_FALLBACK = [
+  {d:'2026-12-01', key:'old-white', short:'11/19 올화이트', grp:'old', imp:21185, clk:125, ctr:0.59, qty:16, qty1:15, cvr:12.8, cpc:485, cost:60647, conv:367840, conv1:344850, roas:606.53, name:"★11월 19일  올화이트 ★"},
+  {d:'2026-12-01', key:'old-cream', short:'11/19 올크림', grp:'old', imp:44271, clk:186, ctr:0.42, qty:13, qty1:11, cvr:6.99, cpc:326, cost:60637, conv:298870, conv1:252890, roas:492.88, name:"★11월 19일 올크림 ★"},
+  {d:'2026-12-01', key:'old-black', short:'11/19 올블랙', grp:'old', imp:14542, clk:58, ctr:0.4, qty:11, qty1:11, cvr:18.97, cpc:173, cost:10046, conv:244290, conv1:244290, roas:2431.71, name:"★11월 19일 올블랙★"},
+  {d:'2026-12-01', key:'insole9', short:'깔창 9/23', grp:'ins9', imp:15082, clk:42, ctr:0.28, qty:5, qty1:4, cvr:11.9, cpc:478, cost:20058, conv:53950, conv1:43160, roas:268.97, name:"깔창광고11 9/23"},
+  {d:'2026-12-02', key:'old-white', short:'11/19 올화이트', grp:'old', imp:18186, clk:120, ctr:0.66, qty:13, qty1:13, cvr:10.83, cpc:495, cost:59446, conv:280870, conv1:280870, roas:472.48, name:"★11월 19일  올화이트 ★"},
+  {d:'2026-12-02', key:'old-cream', short:'11/19 올크림', grp:'old', imp:33908, clk:142, ctr:0.42, qty:12, qty1:12, cvr:8.45, cpc:423, cost:60054, conv:275880, conv1:275880, roas:459.39, name:"★11월 19일 올크림 ★"},
+  {d:'2026-12-02', key:'old-black', short:'11/19 올블랙', grp:'old', imp:21360, clk:53, ctr:0.25, qty:10, qty1:9, cvr:18.87, cpc:378, cost:20020, conv:222100, conv1:199110, roas:1109.39, name:"★11월 19일 올블랙★"},
+  {d:'2026-12-02', key:'insole9', short:'깔창 9/23', grp:'ins9', imp:19646, clk:36, ctr:0.18, qty:5, qty1:3, cvr:13.89, cpc:558, cost:20093, conv:49650, conv1:28070, roas:247.1, name:"깔창광고11 9/23"},
+  {d:'2026-12-03', key:'rack1400', short:'건조대 1400%', grp:'rack', imp:56867, clk:356, ctr:0.63, qty:39, qty1:38, cvr:10.96, cpc:239, cost:85125, conv:888610, conv1:865620, roas:1043.89, name:"건조대 )12월3일 목/1400%"},
+  {d:'2026-12-03', key:'insole500', short:'깔창 317>500', grp:'ins', imp:16751, clk:23, ctr:0.14, qty:2, qty1:2, cvr:8.7, cpc:411, cost:9461, conv:21580, conv1:21580, roas:228.09, name:"깔창) 12월3일/ 317>500으로 시작"},
+  {d:'2026-12-03', key:'old-black', short:'11/19 올블랙', grp:'old', imp:88, clk:2, ctr:2.27, qty:0, qty1:0, cvr:0, cpc:752, cost:1505, conv:0, conv1:0, roas:0, name:"★11월 19일 올블랙★"},
+  {d:'2026-12-04', key:'rack1400', short:'건조대 1400%', grp:'rack', imp:54189, clk:297, ctr:0.55, qty:43, qty1:43, cvr:14.48, cpc:222, cost:65799, conv:979570, conv1:979570, roas:1488.73, name:"건조대 )12월3일 목/1400%"},
+  {d:'2026-12-04', key:'insole500', short:'깔창 317>500', grp:'ins', imp:12671, clk:15, ctr:0.12, qty:1, qty1:1, cvr:6.67, cpc:514, cost:7711, conv:10790, conv1:10790, roas:139.93, name:"깔창) 12월3일/ 317>500으로 시작"},
+  {d:'2026-12-05', key:'rack1400', short:'건조대 1400%', grp:'rack', imp:null, clk:null, ctr:null, qty:null, qty1:null, cvr:null, cpc:null, cost:14495, conv:null, conv1:null, roas:null, live:true, name:"오늘의 Pick 건조대 )12월3일 목/1400%"},
+  {d:'2026-12-05', key:'insole500', short:'깔창 317>500', grp:'ins', imp:null, clk:null, ctr:null, qty:null, qty1:null, cvr:null, cpc:null, cost:3409, conv:null, conv1:null, roas:null, live:true, name:"깔창) 12월3일/ 317>500으로 시작"}
+];
+const AD_CAMPAIGN_META_FALLBACK = { omittedDays:[{d:'2026-12-03', imp:252, detail:'11/19 올화이트 159 · 11/19 올크림 68 · 깔창 9/23 25'}] };
+let AD_CAMP = null, AD_CAMP_META = null;
+const ADC_CHIPS = [
+  {k:'all', l:'전체 합계'},
+  {k:'rack1400', l:'건조대 1400%'},
+  {k:'insole500', l:'깔창 317>500'},
+  {k:'old3', l:'11/19 3색 (종료)'},
+  {k:'insole9', l:'깔창 9/23 (종료)'}
+];
+const ADC_ORDER = ['rack1400','insole500','old-white','old-cream','old-black','insole9'];
+function adcNorm(s){ return String(s==null?'':s).replace(/^오늘의\s*Pick\s*/,'').replace(/★/g,'').replace(/\s+/g,''); }
+function adcGrp(b){ return b==='rack' ? 'rack' : (b==='old' ? 'old' : 'ins'); }
+function adCampaignSrc(){ return (Array.isArray(AD_CAMP) && AD_CAMP.length) ? AD_CAMP : AD_CAMPAIGN_FALLBACK; }
+function adcLiveMap(){
+  const m = {};
+  ((S.live && Array.isArray(S.live.campaigns)) ? S.live.campaigns : []).forEach(c=>{ if(c && c.name) m[adcNorm(c.name)] = c; });
+  return m;
+}
+/* 오늘(당일) 행의 광고비는 실시간 캠페인 값으로 덮어쓴다 — bigcell-live.json live.campaigns */
+function adCampaignRows(){
+  const lm = adcLiveMap();
+  const liveDate = (S.live && S.live.date) ? String(S.live.date) : '';
+  const rows = adCampaignSrc().filter(r=>r && /^\d{4}-\d{2}-\d{2}$/.test(String(r.d))).map(r=>Object.assign({}, r));
+  rows.forEach(r=>{
+    if(!r.live || r.d!==liveDate) return;   /* 당일 실시간 값일 때만 덮어쓴다(저장된 옛 값 보호) */
+    const c = lm[adcNorm(r.name)] || lm[adcNorm(r.short)];
+    if(c && c.spendExVat!=null){ r.cost = Number(c.spendExVat)||0; if(c.status) r.status = c.status; }
+  });
+  return rows;
+}
+function adcMatch(r, f){
+  if(!f || f==='all') return true;
+  if(f==='old3') return r.grp==='old';
+  return r.key===f;
+}
+/* 확정치(전환 판매수 있음)만 합산 — 필터 선택 시 그 광고의 합계 */
+function adCampaignSum(rows){
+  const t = {imp:0, clk:0, cost:0, conv:0, qty:0, pendCost:0, days:0};
+  rows.forEach(r=>{
+    if(r.qty!=null){ t.days++; t.imp += Number(r.imp)||0; t.clk += Number(r.clk)||0; t.cost += Number(r.cost)||0; t.conv += Number(r.conv)||0; t.qty += Number(r.qty)||0; }
+    else if(r.cost!=null){ t.pendCost += Number(r.cost)||0; }
+  });
+  t.ctr = t.imp ? t.clk/t.imp*100 : null;
+  t.cpc = t.clk ? t.cost/t.clk : null;
+  t.cvr = t.clk ? t.qty/t.clk*100 : null;
+  t.roas = t.cost ? t.conv/t.cost*100 : null;
+  return t;
+}
+function adCampaignTotals(f){
+  const acc = {};
+  adCampaignRows().filter(r=>r.qty!=null && adcMatch(r, f)).forEach(r=>{
+    const a = acc[r.key] || (acc[r.key] = {key:r.key, short:r.short, grp:r.grp, name:r.name, period:(r.d.slice(5).replace('-','/'))+'~'+(r.d.slice(5).replace('-','/')), imp:0, clk:0, cost:0, conv:0, qty:0});
+    a.imp += Number(r.imp)||0; a.clk += Number(r.clk)||0; a.cost += Number(r.cost)||0; a.conv += Number(r.conv)||0; a.qty += Number(r.qty)||0;
+    a.first = (!a.first || r.d < a.first) ? r.d : a.first;
+    a.last = (!a.last || r.d > a.last) ? r.d : a.last;
+  });
+  return Object.keys(acc).map(k=>{
+    const a = acc[k];
+    a.period = a.first.slice(5).replace('-','/')+'~'+a.last.slice(5).replace('-','/');
+    a.ctr = a.imp ? a.clk/a.imp*100 : null;
+    a.cpc = a.clk ? a.cost/a.clk : null;
+    a.cvr = a.clk ? a.qty/a.clk*100 : null;
+    a.roas = a.cost ? a.conv/a.cost*100 : null;
+    return a;
+  }).sort((x,y)=> (y.roas||0)-(x.roas||0));
+}
+
 /* ---------- 정산서 (빅셀 정산 분석 > 로켓그로스 실측 · 2026-12-01 14:0x 조회) ----------
    빅셀 정산서 컬럼: 식별 6(스토어·담당자·SKU·노출ID·상품명·구분) + 금액 21 = 27개.
    단가는 '-'(미확정)로 표기되는 FCL·밀크런은 null. 합계는 빅셀 표기 합계를 그대로 넣었고
@@ -2717,7 +2828,8 @@ let opt = {
   settleOpen:{},                  /* 정산 행 세부비용 펠침 */
   settleQ:'', settleState:'all',  /* 정산 다중 필터: 검색어 · 운영상태 */
   stockOnlyNeed:false,            /* 재고 · 입고필요 상품만 */
-  prodQ:'', prodState:'on', prodMissing:false, prodSort:'default'  /* 상품 다중 필터 (기본=빅셀과 같은 운영상품) */
+  prodQ:'', prodState:'on', prodMissing:false, prodSort:'default',  /* 상품 다중 필터 (기본=빅셀과 같은 운영상품) */
+  adCamp:'all'                     /* 📅 날짜별 광고 성과 캠페인 칩: all | rack1400 | insole500 | old3 | insole9 */
 };
 const VIEWS = {};
 const VIEWS_BIND = {};
@@ -2798,7 +2910,7 @@ VIEWS.dashboard = function(){
       ${kpiCard(`이번 달 매출 <span class="tag coup">쿠폰 제외</span> <span class="tag">${mConf.length?'확정':'오늘 포함'}</span>`, won(mConf.length?monthSales:monthTodaySales)+'원',
         `<span class="flat">${mConf.length?`${mRange} 확정 · 순이익(광고비 차감 후) ${won(monthNet)}원${monthTodaySales?` · 오늘 ${won(monthTodaySales)}원 별도(잠정)`:''}`:`아직 확정치 없음 · 오늘 ${won(monthTodaySales)}원(잠정)`}</span>`, {cls:'month-kpi'})}
     </div>`
-  + `${adDailyCard()}`
+  + `${adCampaignCard()}`
   + `${naverCard()}`
   + `${fixedCostCard()}`
   + `${adOrganicCard()}`
@@ -3005,6 +3117,7 @@ VIEWS.naver = function(){
     </div>`;
 };
 ACTIONS.nvMonth = (ds, el)=>{ opt.nvMonth = (el && el.value) || ds.m; render(); };
+ACTIONS.adCamp = (ds)=>{ opt.adCamp = ds.v || 'all'; render(); };
 
 /* 네이버 상품관리(판매상품·원가 매칭) */
 VIEWS.pmnaver = function(){
@@ -3365,42 +3478,143 @@ function calendarCard(){
 }
 /* ---- 날짜별 광고 · 자연 판매수 (상단 요약 칸) ---- */
 const AO_START = '2026-11-18';
-/* ---------- 📅 12월 날짜별 광고 성과 카드 (대시보드 요약) ----------
-   사용자가 요청한 5개 지표(노출·클릭·전환율·평균 CPC·ROAS)를 날짜별로 먼저 보여 준다.
-   데이터는 bigcell-live.json 의 adDaily → 없으면 AD_DAILY_FALLBACK. */
-function adDailyCard(){
-  const rows = adDailyRows();
+/* ---------- 📅 12월 날짜별 광고 성과 — 광고(캠페인)별 표 ----------
+   사용자 요청("광고별로 나눠서 표기해야지") 반영: 날짜 × 캠페인 행을 기본으로 펼쳐 보여 주고,
+   위 칩으로 한 광고만 골라 날짜별 추이를 볼 수 있다.
+   데이터는 bigcell-live.json 의 adCampaignDaily(+당일 광고비는 live.campaigns) → 없으면 AD_CAMPAIGN_FALLBACK. */
+const ADC_INFO = {
+  'old-white':{period:'11/19~12/03', st:'OFF'},
+  'old-cream':{period:'11/19~12/03', st:'OFF'},
+  'old-black':{period:'11/19~12/03', st:'OFF'},
+  'insole9':{period:'9/23~12/02', st:'OFF'}
+};
+function adcChips(){
+  const f = opt.adCamp || 'all';
+  return `<div class="adc-chips"><span class="lb">광고 선택</span>${ADC_CHIPS.map(c=>`<button type="button" class="mini ${f===c.k?'on':''}" data-act="adCamp" data-v="${c.k}" aria-pressed="${f===c.k}">${c.l}</button>`).join('')}</div>`;
+}
+function adcCells(v, full){
+  const pend = v.qty==null;
+  const imp = v.imp!=null ? won(v.imp) : '<span class="flat">집계 중</span>';
+  const clk = v.clk!=null ? won(v.clk) : '<span class="flat">—</span>';
+  const ctr = v.ctr!=null ? Number(v.ctr).toFixed(2)+'%' : '<span class="flat">—</span>';
+  const qty = v.qty!=null ? v.qty+'개' : '<span class="flat">—</span>';
+  const cvr = v.cvr!=null ? '<b>'+Number(v.cvr).toFixed(2)+'%</b>' : '<span class="flat">—</span>';
+  const cpc = v.cpc!=null ? won(v.cpc)+'원' : '<span class="flat">—</span>';
+  const cost = v.cost!=null ? won(v.cost)+'원' : '<span class="flat">—</span>';
+  const conv = v.conv!=null ? won(v.conv)+'원' : '<span class="flat">—</span>';
+  const roas = v.roas!=null ? '<b class="'+adRoasCls(v.roas)+'">'+Number(v.roas).toFixed(2)+'%</b>' : (pend ? '<span class="flat">익일 확정</span>' : '<span class="flat">—</span>');
+  let h = `<td class="num">${imp}</td><td class="num">${clk}</td>`;
+  if(full) h += `<td class="num">${ctr}</td><td class="num">${qty}</td>`;
+  h += `<td class="num">${cvr}</td><td class="num">${cpc}</td><td class="num">${cost}</td>`;
+  if(full) h += `<td class="num">${conv}</td>`;
+  return h + `<td class="num">${roas}</td>`;
+}
+function adcHead(full){
+  return '<thead><tr><th class="l">날짜</th><th class="l">광고</th><th>노출수</th><th>클릭수</th>'
+    + (full ? '<th>클릭률</th><th>전환 판매수</th>' : '')
+    + '<th>전환율</th><th>평균 CPC</th><th>광고비<span class="flat">(VAT별도)</span></th>'
+    + (full ? '<th>광고 전환매출</th>' : '')
+    + '<th>ROAS</th></tr></thead>';
+}
+/* 날짜별 공식 합계 — adDaily(광고센터 보고서) 우선, 없으면 행 합산 */
+function adcDayRow(d, list){
+  const m = {};
+  adDailyRows().forEach(x=>{ m[x.d] = x; });
+  return m[d] || adCampaignSum(list);
+}
+function adCampaignTable(rows, full){
+  const f = opt.adCamp || 'all';
+  const days = [];
+  rows.forEach(r=>{ let g = days.find(x=>x.d===r.d); if(!g){ g = {d:r.d, rows:[]}; days.push(g); } g.rows.push(r); });
+  days.sort((a,b)=> a.d<b.d ? -1 : (a.d>b.d ? 1 : 0));
+  let body = '';
+  days.forEach(g=>{
+    g.rows.sort((a,b)=> ADC_ORDER.indexOf(a.key)-ADC_ORDER.indexOf(b.key));
+    const dt = (f==='all') ? adcDayRow(g.d, g.rows) : null;
+    const span = g.rows.length + (dt ? 1 : 0);
+    g.rows.forEach((r,i)=>{
+      const inf = ADC_INFO[r.key] || {};
+      const badge = `<span class="adc-b g-${adcGrp(r.grp)}" title="${esc(r.name||'')}">${esc(r.short)}</span>`;
+      const sub = r.live ? '<span class="adc-sub">11:00 기준 · 실시간</span>'
+        : (inf.period ? `<span class="adc-sub">${inf.period} · ${inf.st}</span>` : '');
+      body += `<tr class="${r.live?'today':''}">`
+        + (i===0 ? `<td class="l adc-date" rowspan="${span}"><b>${r.d.slice(5).replace('-','/')}</b><div class="wd">${DOW[dateObj(r.d).getDay()]}</div></td>` : '')
+        + `<td class="l">${badge}${sub}</td>` + adcCells(r, full) + '</tr>';
+    });
+    if(dt) body += `<tr class="adc-daytot"><td class="l adc-lbl">일 합계 <small>(광고센터 보고서)</small></td>` + adcCells(dt, full) + '</tr>';
+  });
+  const t = (f==='all') ? adDailyTotals(adDailyRows()) : adCampaignSum(rows);
+  const name = (ADC_CHIPS.filter(c=>c.k===f)[0] || {}).l || '선택';
+  const lbl = (f==='all') ? `${t.days}일 합계 <span class="flat">(확정)</span>` : `${esc(name)} 합계`;
+  body += `<tr class="total"><td class="l" colspan="2">${lbl}</td>` + adcCells(t, full) + '</tr>';
+  return body;
+}
+function adCampaignCard(o){
+  o = o || {};
+  const full = !!o.full;
+  const rows = adCampaignRows();
   if(!rows.length) return '';
-  const t = adDailyTotals(rows);
-  const body = rows.map(r=>{
-    const pend = r.qty==null;
-    return `<tr class="${r.live?'today':''}">
-      <td class="l"><b>${fmtDate(r.d)}</b>${r.live?' <span class="tag live">오늘</span>':''}</td>
-      <td class="num">${r.imp!=null?won(r.imp):'<span class="flat">집계 중</span>'}</td>
-      <td class="num">${r.clk!=null?won(r.clk):'<span class="flat">—</span>'}</td>
-      <td class="num">${r.cvr!=null?`<b>${Number(r.cvr).toFixed(2)}%</b>`:'<span class="flat">—</span>'}</td>
-      <td class="num">${r.cpc!=null?won(r.cpc)+'원':'<span class="flat">—</span>'}</td>
-      <td class="num">${r.roas!=null?`<b class="${adRoasCls(r.roas)}">${Number(r.roas).toFixed(2)}%</b>`:(pend?'<span class="flat">익일 확정</span>':'<span class="flat">—</span>')}</td>
-    </tr>`;
-  }).join('');
-  const totalRow = t.days ? `<tr class="total">
-      <td class="l">합계 <span class="flat">(확정 ${t.days}일)</span></td>
-      <td class="num">${won(t.imp)}</td>
-      <td class="num">${won(t.clk)}</td>
-      <td class="num">${t.cvr!=null?`<b>${t.cvr.toFixed(2)}%</b>`:'-'}</td>
-      <td class="num">${t.cpc!=null?won(t.cpc)+'원':'-'}</td>
-      <td class="num"><b class="${adRoasCls(t.roas)}">${t.roas!=null?t.roas.toFixed(2)+'%':'-'}</b></td>
-    </tr>` : '';
+  const f = opt.adCamp || 'all';
+  const list = rows.filter(r=>adcMatch(r,f));
+  if(!list.length) return '';
+  const t = (f==='all') ? adDailyTotals(adDailyRows()) : adCampaignSum(list);
+  const ranks = (f==='all') ? adCampaignTotals('all').filter(a=>a.roas!=null)
+    .map(a=>`${esc(a.short)} <b>${won(Math.round(a.roas))}%</b>`).join(' · ') : '';
+  const omitted = ((AD_CAMP_META || AD_CAMPAIGN_META_FALLBACK).omittedDays || []);
+  const omTxt = omitted.map(x=>`${x.d.slice(5).replace('-','/')} 노출 ${won(x.imp)}회(${esc(x.detail)})`).join(', ');
+  const auto = (Array.isArray(AD_CAMP) && AD_CAMP.length);
   return `<div class="card" style="margin-bottom:14px;border-color:#c7d8ff">
     <div class="card-h">
-      <div><h2>📅 12월 날짜별 광고 성과</h2><div class="sub">쿠팡 광고센터 광고보고서 · 노출 · 클릭 · 전환율 · 평균 CPC · ROAS</div></div>
-      <span class="pill">${rows.length?fmtDate(rows[0].d)+'~'+fmtDate(rows[rows.length-1].d):''}</span>
+      <div><h2>📅 12월 날짜별 광고 성과 <span class="tag">광고별</span></h2><div class="sub">쿠팡 광고센터 맞춤보고서 · 날짜마다 광고(캠페인)별 노출 · 클릭 · 전환율 · 평균 CPC · ROAS</div></div>
+      <span class="pill">${fmtDate(rows[0].d)}~${fmtDate(rows[rows.length-1].d)} · 확정 ${t.days}일</span>
     </div>
-    <div class="tbl-wrap"><table class="tbl">
-      <thead><tr><th class="l">날짜</th><th>노출수</th><th>클릭수</th><th>전환율</th><th>평균 CPC</th><th>ROAS</th></tr></thead>
-      <tbody>${body}${totalRow}</tbody>
+    ${adcChips()}
+    <div class="tbl-wrap adc-wrap"><table class="tbl">${adcHead(full)}<tbody>${adCampaignTable(list, full)}</tbody></table></div>
+    <div class="card-b" style="border-top:1px solid var(--line2)">
+      ${full?'<div class="formula">전환율 = <code>광고 전환 판매수 ÷ 클릭수</code> · 평균 CPC = <code>광고비 ÷ 클릭수</code> · ROAS = <code>광고 전환매출 ÷ 광고비</code> · 클릭률 = <code>클릭수 ÷ 노출수</code></div>':''}
+      <div class="note" style="margin-top:${full?'8':'0'}px">
+        ${f==='all'
+          ? `12/01~12/04 확정 광고비 <b>${won(t.cost)}원</b>(VAT 별도) · 광고 전환매출 <b>${won(t.conv)}원</b> · ROAS <b>${t.roas!=null?t.roas.toFixed(2)+'%':'-'}</b>${t.pendCost?` · 오늘(12/05) 광고비 <b>${won(t.pendCost)}원</b>은 집계 중이라 수익률에서 제외`:''}`
+          : `선택한 광고 확정 광고비 <b>${won(t.cost)}원</b>(VAT 별도) · 전환매출 <b>${won(t.conv)}원</b> · ROAS <b>${t.roas!=null?t.roas.toFixed(2)+'%':'-'}</b>${t.pendCost?` · 오늘 <b>${won(t.pendCost)}원</b> 집계 중`:''}`}
+        ${ranks?`<br>4일 누적 ROAS 순위: ${ranks}`:''}
+        <br>※ 캠페인별 광고비는 맞춤보고서 키워드 합산이라 일 합계(광고센터 보고서)보다 12/01 35 · 12/02 41 · 12/03 34 · 12/04 22원 많습니다(원단위 반올림).${omTxt?` ${omTxt}는 광고비·클릭 없이 노출만 남은 종료 캠페인이라 행에서 뺐습니다.`:''}
+        <br>${auto?'<b>bigcell-live.json adCampaignDaily 자동 반영 중</b>':'내장값 표시 중(bigcell-live.json 연결 대기)'} · 오늘 줄은 쿠팡 윙 실시간 캠페인 광고비(11:00 기준)이고 노출·클릭·전환은 익일 확정됩니다.${full?'':' 자세한 표는 <b>📣 광고</b> 탭에서 볼 수 있어요.'}
+      </div>
+    </div>
+  </div>`;
+}
+/* ---------- 🏁 캠페인별 12월 누적 (12/01~12/04 확정) ---------- */
+function adCampaignTotalsTable(){
+  const f = opt.adCamp || 'all';
+  const rows = adCampaignTotals(f);
+  if(!rows.length) return '';
+  const t = (f==='all') ? adDailyTotals(adDailyRows()) : adCampaignSum(adCampaignRows().filter(r=>adcMatch(r,f)));
+  const sumRow = `<tr class="total"><td class="l" colspan="2">합계 <span class="flat">(확정 ${t.days}일)</span></td>
+      <td class="num">${won(t.imp)}</td><td class="num">${won(t.clk)}</td>
+      <td class="num">${t.ctr!=null?t.ctr.toFixed(2)+'%':'-'}</td>
+      <td class="num"><b>${won(t.cost)}원</b></td><td class="num"><b>${won(t.conv)}원</b></td>
+      <td class="num"><b class="${adRoasCls(t.roas)}">${t.roas!=null?t.roas.toFixed(2)+'%':'-'}</b></td>
+      <td class="num">${won(t.qty)}개</td><td class="num">${t.cvr!=null?t.cvr.toFixed(2)+'%':'-'}</td>
+      <td class="num">${t.cpc!=null?won(t.cpc)+'원':'-'}</td></tr>`;
+  const body = rows.map(a=>`<tr>
+      <td class="l"><span class="adc-b g-${adcGrp(a.grp)}" title="${esc(a.name||'')}">${esc(a.short)}</span></td>
+      <td class="num">${a.period}</td>
+      <td class="num">${won(a.imp)}</td><td class="num">${won(a.clk)}</td>
+      <td class="num">${a.ctr!=null?a.ctr.toFixed(2)+'%':'-'}</td>
+      <td class="num">${won(a.cost)}원</td><td class="num">${won(a.conv)}원</td>
+      <td class="num"><b class="${adRoasCls(a.roas)}">${a.roas!=null?a.roas.toFixed(2)+'%':'-'}</b></td>
+      <td class="num">${a.qty}개</td><td class="num">${a.cvr!=null?a.cvr.toFixed(2)+'%':'-'}</td>
+      <td class="num">${a.cpc!=null?won(a.cpc)+'원':'-'}</td></tr>`).join('');
+  return `<div class="card" style="margin-bottom:14px">
+    <div class="card-h">
+      <div><h2>🏁 캠페인별 12월 누적</h2><div class="sub">12/01~12/04 확정 · 광고(캠페인)마다 어디에 돈이 많이 들어가고 무엇이 남았는지</div></div>
+      <span class="pill">ROAS 높은 순</span>
+    </div>
+    <div class="tbl-wrap adc-wrap"><table class="tbl">
+      <thead><tr><th class="l">광고</th><th>집행 기간</th><th>노출수</th><th>클릭수</th><th>클릭률</th><th>광고비</th><th>광고 전환매출</th><th>ROAS</th><th>전환 판매수</th><th>전환율</th><th>평균 CPC</th></tr></thead>
+      <tbody>${body}${sumRow}</tbody>
     </table></div>
-    <div class="note" style="margin-top:8px">광고비(VAT 별도)는 확정 ${t.days}일 합계 <b>${won(t.cost)}원</b> · 광고 전환 매출 <b>${won(t.conv)}원</b>${t.pendCost?` · 오늘 광고비 <b>${won(t.pendCost)}원</b>은 수익률 계산에서 제외(집계 중)`:''} · 전환율 = 광고 전환 판매수 ÷ 클릭수, ROAS = 광고 전환 매출 ÷ 광고비입니다. 당일 전환은 익일 확정되어 오늘 줄은 내일 채워집니다. 자세한 표는 <b>📣 광고</b> 탭에서 볼 수 있어요.</div>
+    <div class="note" style="margin-top:8px">※ 광고비는 키워드 합산(맞춤보고서)이라 일 합계보다 22~41원 많습니다. ROAS 순위: ${rows.map(a=>`${esc(a.short)} ${a.roas!=null?a.roas.toFixed(0)+'%':'-'}`).join(' > ')}</div>
   </div>`;
 }
 
@@ -3435,7 +3649,7 @@ function adDailyFullCard(){
     </tr>` : '';
   return `<div class="card" style="margin-bottom:14px;border-color:#c7d8ff">
     <div class="card-h">
-      <div><h2>📅 12월 날짜별 광고 성과</h2><div class="sub">쿠팡 광고센터 > 광고보고서 > 전체 광고 성과 · 날짜별 하루치</div></div>
+      <div><h2>📅 날짜별 광고 합계</h2><div class="sub">쿠팡 광고센터 > 광고보고서 > 전체 광고 성과 · 날짜별 하루치(캠페인 합산 검증 기준)</div></div>
       <span class="pill">확정 ${t.days}일 · 평균 ROAS ${t.roas!=null?t.roas.toFixed(2)+'%':'-'}</span>
     </div>
     <div class="tbl-wrap"><table class="tbl">
@@ -3898,15 +4112,18 @@ VIEWS.ads = function(){
   },{cost:0,conv:0,imp:0,click:0,qty:0,profit:0});
   const roas = t.conv/t.cost*100, ctr = t.click/t.imp*100, cpc = t.cost/t.click, cvr = t.qty/t.click*100;
   const netAd = t.profit - t.cost;
-  return topbar('광고 캠페인 분석','12/04(금) 광고센터 확정 · 로켓그로스 광고 · 날짜별 노출·클릭·전환율·CPC·ROAS 최상단', `<span class="chip">캠페인 <b>${CAMPAIGNS.length}</b>개</span>`)
+  return topbar('광고 캠페인 분석','광고별(캠페인별)·날짜별 노출·클릭·전환율·CPC·ROAS 최상단 · 12/02 빅셀 확정 이익금은 아래', `<span class="chip">캠페인 <b>${CAMPAIGNS.length}</b>개</span>`)
+  + adCampaignCard({full:true})
+  + adCampaignTotalsTable()
   + adDailyFullCard()
+  + `<div class="note" style="margin:2px 0 8px">📌 아래 4개 카드와 '캠페인별 성과' 표는 <b>12/02 빅셀 확정</b> 기준입니다(이익금·광고 순이익 포함). 위 표들은 쿠팡 광고센터 기준이라 같은 날 수익률 숫자가 다를 수 있습니다.</div>`
   + `<div class="kpis" style="margin-bottom:14px">
-      ${kpiCard('광고비', won(t.cost)+'원', `<span class="flat">전환매출 ${wonW(t.conv)}</span>`, {accent:true})}
-      ${kpiCard('광고수익률', pct1(roas)+'%', `<span class="flat">클릭당 비용 ${wonW(cpc)}</span>`)}
-      ${kpiCard('전환 판매량', won(t.qty)+'개', `<span class="flat">전환율 ${pct1(cvr)}%</span>`)}
-      ${kpiCard('광고 순이익금', (netAd<0?'−':'')+won(Math.abs(netAd)), `<span class="${netAd<0?'down':'up'}">${netAd<0?'광고비가 이익금을 넘음':'흑자 · 순이익율 '+pct1(netAd/t.conv*100)+'%'}</span>`)}
+      ${kpiCard('광고비 <span class="tag">12/02</span>', won(t.cost)+'원', `<span class="flat">전환매출 ${wonW(t.conv)}</span>`, {accent:true})}
+      ${kpiCard('광고수익률 <span class="tag">12/02</span>', pct1(roas)+'%', `<span class="flat">클릭당 비용 ${wonW(cpc)}</span>`)}
+      ${kpiCard('전환 판매량 <span class="tag">12/02</span>', won(t.qty)+'개', `<span class="flat">전환율 ${pct1(cvr)}%</span>`)}
+      ${kpiCard('광고 순이익금 <span class="tag">12/02</span>', (netAd<0?'−':'')+won(Math.abs(netAd)), `<span class="${netAd<0?'down':'up'}">${netAd<0?'광고비가 이익금을 넘음':'흑자 · 순이익율 '+pct1(netAd/t.conv*100)+'%'}</span>`)}
     </div>`
-  + `<div class="card">${sectionHead('캠페인별 성과','12/02 빅셀 확정 기준 · 광고비 · 전환매출 · 수익률 · 효율 (위 날짜별 표가 광고센터 최신 확정치)')}
+  + `<div class="card">${sectionHead('캠페인별 성과 (12/02 빅셀 확정)','빅셀 광고 캠페인 분석 기준 — 이익금 · 광고 순이익까지 (위 표는 광고센터 맞춤보고서 기준이라 수익률 숫자가 다름)')}
       <div class="tbl-wrap"><table class="tbl">
         <thead><tr><th class="l">캠페인</th><th>광고비</th><th>전환매출</th><th>수익률</th><th>노출</th><th>클릭</th><th>클릭률</th><th>CPC</th><th>판매</th><th>전환율</th><th>이익금</th><th>순이익금</th></tr></thead>
         <tbody>${CAMPAIGNS.slice().sort((a,b)=>b.cost-a.cost).map(c=>{
@@ -4514,6 +4731,8 @@ async function fetchLatest(showMsg){
     const j = await fetchSyncJson(S.apiUrl);
     if(j.live) S.live = applyLive(j.live, S.live);
     if(Array.isArray(j.adDaily) && j.adDaily.length) AD_DAILY = j.adDaily;
+    if(Array.isArray(j.adCampaignDaily) && j.adCampaignDaily.length) AD_CAMP = j.adCampaignDaily;
+    if(j.adCampaignMeta && typeof j.adCampaignMeta==='object') AD_CAMP_META = j.adCampaignMeta;
     if(Array.isArray(j.daily)) j.daily.forEach(x=>{ if(x && x.d){
       const o = Object.assign({}, x);
       const c = couponNum(o.coupon), n = couponNum(o.netSales);
@@ -5450,12 +5669,14 @@ function rfxApplyProducts(p){
   return n;
 }
 function rfxApplyAll(res){
-  const info = {live:0, days:0, hist:0, wing:0, products:0, updatedAt:'', adDaily:0};
+  const info = {live:0, days:0, hist:0, wing:0, products:0, updatedAt:'', adDaily:0, adCamp:0};
   if(res.live){
     if(res.live.live){ S.live = applyLive(res.live.live, S.live); info.live = 1; }
     if(Array.isArray(res.live.daily)) info.days = rfxApplyDaily(res.live.daily);
     if(res.live.wingPrices) info.wing = rfxApplyWing(res.live.wingPrices);
     if(Array.isArray(res.live.adDaily) && res.live.adDaily.length){ AD_DAILY = res.live.adDaily; info.adDaily = AD_DAILY.length; }
+    if(Array.isArray(res.live.adCampaignDaily) && res.live.adCampaignDaily.length){ AD_CAMP = res.live.adCampaignDaily; info.adCamp = AD_CAMP.length; }
+    if(res.live.adCampaignMeta && typeof res.live.adCampaignMeta==='object') AD_CAMP_META = res.live.adCampaignMeta;
     info.updatedAt = String(res.live.updatedAt || '');
   }
   if(res.hist) info.hist = rfxApplyHistory(res.hist.daily);
@@ -6561,7 +6782,7 @@ render();
     const j = await fetchSyncJson(RFX.liveUrl + '?t=' + Date.now());
     if(!j) return;
     const info = rfxApplyAll({live:j});
-    if(!info.wing && !info.live && !info.days && !info.adDaily) return;
+    if(!info.wing && !info.live && !info.days && !info.adDaily && !info.adCamp) return;
     clearSegCache(); save(); render();
   }catch(e){}
 })();
