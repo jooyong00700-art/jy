@@ -1719,7 +1719,7 @@ function adDailyTotals(rows){
     if(r.qty!=null){
       t.days++; t.imp += Number(r.imp)||0; t.clk += Number(r.clk)||0;
       t.qty += Number(r.qty)||0; t.cost += Number(r.cost)||0; t.conv += Number(r.conv)||0;
-    } else if(r.cost!=null){
+    } else if(r.cost!=null && r.live!==false){   /* 당일 실시간 행만 — 노출·클릭 미수집 이전 날(live:false)은 제외 */
       t.pendCost += Number(r.cost)||0;
     }
   });
