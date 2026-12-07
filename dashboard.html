@@ -2908,10 +2908,10 @@ VIEWS.dashboard = function(){
         ${aoRatio(live.adQty, live.organicQty, live.qty)}
         ${aoItemsHTML(live.d, live)}
       </div>
-      ${kpiCard('오늘 광고비 <span class="tag">VAT포함</span>', won(live.ad)+'원',
-        `<span class="flat">VAT별도 ${won(S.live.adExVat)}원</span>`) }
-      ${kpiCard(`오늘 순이익${live.estimate?' <span class="tag estimate">추정</span>':''}`, won(todayNet)+'원',
-        `${deltaHTML(dNet)} <span class="flat">광고비(VAT포함) ${won(live.ad)}원 제외</span>`) }
+      ${kpiCard('오늘 광고비 <span class="tag">VAT포함</span>', (live.adPending?'미확인':won(live.ad)+'원'),
+        `<span class="flat">(live.adPending?'광고센터 시스템 점검중':('VAT별도 '+won(S.live.adExVat)+'원'))</span>`) }
+      ${kpiCard(`오늘 순이익${live.estimate?' <span class="tag estimate">추정</span>':''}`, (live.adPending?won(live.profit)+'원':won(todayNet)+'원'),
+        `${deltaHTML(dNet)} <span class="flat">(live.adPending?'광고비 차감 전 · 광고센터 점검중':'광고비(VAT포함) '+won(live.ad)+'원 제외')</span>`) }
       ${kpiCard(`이번 달 매출 <span class="tag coup">쿠폰 제외</span> <span class="tag">${mConf.length?'확정':'오늘 포함'}</span>`, won(mConf.length?monthSales:monthTodaySales)+'원',
         `<span class="flat">${mConf.length?`${mRange} 확정 · 순이익(광고비 차감 후) ${won(monthNet)}원${monthTodaySales?` · 오늘 ${won(monthTodaySales)}원 별도(잠정)`:''}`:`아직 확정치 없음 · 오늘 ${won(monthTodaySales)}원(잠정)`}</span>`, {cls:'month-kpi'})}
     </div>`
