@@ -2519,8 +2519,12 @@ function liveRow(){
   /* 광고 판매수: 광고센터 당일 전환은 익일 확정 → 집계 전이면 null */
   const adQty = n(t.adQty)!=null ? Math.max(0, n(t.adQty)) : (row && row.adQty!=null ? row.adQty : null);
   const organicQty = adQty!=null && qty!=null ? Math.max(0, qty-adQty) : null;
+  /* 오늘 광고비를 실제로 확인했는지 — adExVat/adIncVat/adPending(JSON) 기준.
+     광고 전환 판매수(adQty) 미확정과는 별개다(판매수는 익일 확정이어도 광고비는 실시간으로 안다). */
+  const adKnown = (n(t.adExVat)!=null || n(t.adIncVat)!=null || (t.adPending===false));
+  const adPending = (t.adPending===true) ? true : !adKnown;
   return {d:t.date, sales, coupon, netSales, qty, ad, profit, adQty, organicQty,
-    adPending: (adQty==null && qty!=null), net:profit-ad, estimate};
+    adPending, net: adPending ? null : profit-ad, estimate};
 }
 </script>
 <script>
@@ -2910,9 +2914,9 @@ VIEWS.dashboard = function(){
         ${aoItemsHTML(live.d, live)}
       </div>
       ${kpiCard('오늘 광고비 <span class="tag">VAT포함</span>', (live.adPending?'미확인':won(live.ad)+'원'),
-        `<span class="flat">(live.adPending?'광고비 미확인':('VAT별도 '+won(S.live.adExVat)+'원'))</span>`) }
+        `<span class="flat">${live.adPending ? '광고비 미확인' : 'VAT별도 '+won(S.live.adExVat)+'원'}</span>`) }
       ${kpiCard(`오늘 순이익${live.estimate?' <span class="tag estimate">추정</span>':''}`, (live.adPending?won(live.profit)+'원':won(todayNet)+'원'),
-        `${deltaHTML(dNet)} <span class="flat">(live.adPending?'광고비 차감 전 · 광고비 미확인':'광고비(VAT포함) '+won(live.ad)+'원 제외')</span>`) }
+        `${deltaHTML(dNet)} <span class="flat">${live.adPending ? '광고비 차감 전 · 광고비 미확인' : '광고비(VAT포함) '+won(live.ad)+'원 제외'}</span>`) }
       ${kpiCard(`이번 달 매출 <span class="tag coup">쿠폰 제외</span> <span class="tag">${mConf.length?'확정':'오늘 포함'}</span>`, won(mConf.length?monthSales:monthTodaySales)+'원',
         `<span class="flat">${mConf.length?`${mRange} 확정 · 순이익(광고비 차감 후) ${won(monthNet)}원${monthTodaySales?` · 오늘 ${won(monthTodaySales)}원 별도(잠정)`:''}`:`아직 확정치 없음 · 오늘 ${won(monthTodaySales)}원(잠정)`}</span>`, {cls:'month-kpi'})}
     </div>`
@@ -3570,6 +3574,10 @@ function adCampaignCard(o){
   const omTxt = omitted.map(x=>`${x.d.slice(5).replace('-','/')} 노출 ${won(x.imp)}회(${esc(x.detail)})`).join(', ');
   const auto = (Array.isArray(AD_CAMP) && AD_CAMP.length);
   const ds = list.map(r=>r.d).sort();   /* 표는 최신순이지만 기간 표기는 오름차순 첫~끝 */
+  const adConfD = adDailyRows().filter(r=>r.qty!=null).map(r=>r.d).sort();
+  const confTxt = adConfD.length ? `${fmtDate(adConfD[0])}~${fmtDate(adConfD[adConfD.length-1])}` : '확정 기간';
+  const liveRowD = (Array.isArray(AD_DAILY) ? AD_DAILY.find(r=>r && r.live) : null);
+  const pendTxt = liveRowD && liveRowD.d ? fmtDate(liveRowD.d) : '오늘';
   return `<div class="card" style="margin-bottom:14px;border-color:#c7d8ff">
     <div class="card-h">
       <div><h2>📅 12월 날짜별 광고 성과 <span class="tag">광고별</span></h2><div class="sub">쿠팡 광고센터 맞춤보고서 · 날짜마다 광고(캠페인)별 노출 · 클릭 · 전환율 · 평균 CPC · ROAS</div></div>
@@ -3581,11 +3589,11 @@ function adCampaignCard(o){
       ${full?'<div class="formula">전환율 = <code>광고 전환 판매수 ÷ 클릭수</code>(광고센터는 전환 주문 기준으로 표시 — 두 값이 다르면 광고센터 표시값을 씀) · 평균 CPC = <code>광고비 ÷ 클릭수</code> · ROAS = <code>광고 전환매출 ÷ 광고비</code> · 클릭률 = <code>클릭수 ÷ 노출수</code></div>':''}
       <div class="note" style="margin-top:${full?'8':'0'}px">
         ${f==='all'
-          ? `12/01~12/05 확정 광고비 <b>${won(t.cost)}원</b>(VAT 별도) · 광고 전환매출 <b>${won(t.conv)}원</b> · ROAS <b>${t.roas!=null?t.roas.toFixed(2)+'%':'-'}</b>${t.pendCost?` · 오늘(12/06) 광고비 <b>${won(t.pendCost)}원</b>은 집계 중이라 수익률에서 제외`:''}`
+          ? `${confTxt} 확정 광고비 <b>${won(t.cost)}원</b>(VAT 별도) · 광고 전환매출 <b>${won(t.conv)}원</b> · ROAS <b>${t.roas!=null?t.roas.toFixed(2)+'%':'-'}</b>${t.pendCost?` · 오늘(${pendTxt}) 광고비 <b>${won(t.pendCost)}원</b>은 집계 중이라 수익률에서 제외`:''}`
           : `선택한 광고 확정 광고비 <b>${won(t.cost)}원</b>(VAT 별도) · 전환매출 <b>${won(t.conv)}원</b> · ROAS <b>${t.roas!=null?t.roas.toFixed(2)+'%':'-'}</b>${t.pendCost?` · 오늘 <b>${won(t.pendCost)}원</b> 집계 중`:''}`}
         ${ranks?`<br>확정 기간 누적 ROAS 순위: ${ranks}`:''}
         <br>※ 캠페인별 광고비는 맞춤보고서 키워드 합산이라 일 합계(광고센터 보고서)보다 12/01 35 · 12/02 41 · 12/03 34 · 12/04 22원 많습니다(원단위 반올림).${omTxt?` ${omTxt}는 광고비·클릭 없이 노출만 남은 종료 캠페인이라 행에서 뺐습니다.`:''}
-        <br>${auto?'<b>bigcell-live.json adCampaignDaily 자동 반영 중</b>':'내장값 표시 중(bigcell-live.json 연결 대기)'} · 오늘 줄은 쿠팡 윙 실시간 캠페인 광고비(23:3x 기준)이고 노출·클릭·전환은 익일 확정됩니다.${full?'':' 자세한 표는 <b>📣 광고</b> 탭에서 볼 수 있어요.'}
+        <br>${auto?'<b>bigcell-live.json adCampaignDaily 자동 반영 중</b>':'내장값 표시 중(bigcell-live.json 연결 대기)'} · 오늘 줄은 쿠팡 윙 실시간 캠페인 광고비(조회 시점 누적)이고 노출·클릭·전환은 익일 확정됩니다.${full?'':' 자세한 표는 <b>📣 광고</b> 탭에서 볼 수 있어요.'}
       </div>
     </div>
   </div>`;
@@ -3665,7 +3673,7 @@ function adDailyFullCard(){
     </table></div>
     <div class="card-b" style="border-top:1px solid var(--line2)">
       <div class="formula">전환율 = <code>광고 전환 판매수 ÷ 클릭수</code>(광고센터는 전환 주문 기준으로 표시 — 두 값이 다르면 광고센터 표시값을 씀) · 평균 CPC = <code>집행 광고비 ÷ 클릭수</code> · ROAS = <code>광고 전환 매출 ÷ 집행 광고비</code> · 클릭률 = <code>클릭수 ÷ 노출수</code></div>
-      <div class="note" style="margin-top:8px">※ 12/01~12/05는 광고센터 마감 확정치입니다(합계 노출 ${won(t.imp)} · 클릭 ${won(t.clk)} · 전환 ${won(t.qty)}개 · 광고비 ${won(t.cost)}원(VAT 별도) · 전환매출 ${won(t.conv)}원 · ROAS ${t.roas!=null?t.roas.toFixed(2):'-'}%). 당일 행은 광고비${t.pendCost?` ${won(t.pendCost)}원`:''}만 실시간(캠페인 누적)이고 노출·클릭·전환은 익일 확정됩니다. 광고비는 광고센터 보고서 기준(VAT 별도)이라 위 매출·순수익 카드의 광고비(윙 실시간 기준)와 수십 원 차이가 날 수 있습니다.<br>${(typeof AD_DAILY!=='undefined'&&Array.isArray(AD_DAILY)&&AD_DAILY.length)?'<b>bigcell-live.json adDaily 자동 반영 중</b>':'내장값 표시 중(bigcell-live.json 연결 대기)'} · <code>bigcell-live.json</code>의 <code>adDaily</code> 배열이 늘어나면 표도 자동으로 늘어납니다.</div>
+      <div class="note" style="margin-top:8px">※ 확정 일자는 광고센터 마감 확정치입니다(합계 노출 ${won(t.imp)} · 클릭 ${won(t.clk)} · 전환 ${won(t.qty)}개 · 광고비 ${won(t.cost)}원(VAT 별도) · 전환매출 ${won(t.conv)}원 · ROAS ${t.roas!=null?t.roas.toFixed(2):'-'}%). 당일 행은 광고비${t.pendCost?` ${won(t.pendCost)}원`:''}만 실시간(캠페인 누적)이고 노출·클릭·전환은 익일 확정됩니다. 광고비는 광고센터 보고서 기준(VAT 별도)이라 위 매출·순수익 카드의 광고비(윙 실시간 기준)와 수십 원 차이가 날 수 있습니다.<br>${(typeof AD_DAILY!=='undefined'&&Array.isArray(AD_DAILY)&&AD_DAILY.length)?'<b>bigcell-live.json adDaily 자동 반영 중</b>':'내장값 표시 중(bigcell-live.json 연결 대기)'} · <code>bigcell-live.json</code>의 <code>adDaily</code> 배열이 늘어나면 표도 자동으로 늘어납니다.</div>
     </div>
   </div>`;
 }
