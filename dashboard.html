@@ -3589,7 +3589,7 @@ function adCampaignCard(o){
       ${full?'<div class="formula">전환율 = <code>광고 전환 판매수 ÷ 클릭수</code>(광고센터는 전환 주문 기준으로 표시 — 두 값이 다르면 광고센터 표시값을 씀) · 평균 CPC = <code>광고비 ÷ 클릭수</code> · ROAS = <code>광고 전환매출 ÷ 광고비</code> · 클릭률 = <code>클릭수 ÷ 노출수</code></div>':''}
       <div class="note" style="margin-top:${full?'8':'0'}px">
         ${f==='all'
-          ? `${confTxt} 확정 광고비 <b>${won(t.cost)}원</b>(VAT 별도) · 광고 전환매출 <b>${won(t.conv)}원</b> · ROAS <b>${t.roas!=null?t.roas.toFixed(2)+'%':'-'}</b>${t.pendCost?` · 오늘(${pendTxt}) 광고비 <b>${won(t.pendCost)}원</b>은 집계 중이라 수익률에서 제외`:''}`
+          ? `${confTxt} 확정 광고비 <b>${won(t.cost)}원</b>(VAT 별도) · 광고 전환매출 <b>${won(t.conv)}원</b> · ROAS <b>${t.roas!=null?t.roas.toFixed(2)+'%':'-'}</b>${t.pendCost?` · ${pendTxt}(오늘) 광고비 <b>${won(t.pendCost)}원</b>은 집계 중이라 수익률에서 제외`:''}`
           : `선택한 광고 확정 광고비 <b>${won(t.cost)}원</b>(VAT 별도) · 전환매출 <b>${won(t.conv)}원</b> · ROAS <b>${t.roas!=null?t.roas.toFixed(2)+'%':'-'}</b>${t.pendCost?` · 오늘 <b>${won(t.pendCost)}원</b> 집계 중`:''}`}
         ${ranks?`<br>확정 기간 누적 ROAS 순위: ${ranks}`:''}
         <br>※ 캠페인별 광고비는 맞춤보고서 키워드 합산이라 일 합계(광고센터 보고서)보다 12/01 35 · 12/02 41 · 12/03 34 · 12/04 22원 많습니다(원단위 반올림).${omTxt?` ${omTxt}는 광고비·클릭 없이 노출만 남은 종료 캠페인이라 행에서 뺐습니다.`:''}
