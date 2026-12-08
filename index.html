@@ -2,8 +2,8 @@
 <html lang="ko">
 <head>
 <script>
-/* 커스텀 도메인 접속 시 랜딩페이지(wing.html)로 이동 / github.io 접속은 기존 대시보드 유지 */
-(function(){try{var h=(location.hostname||'').toLowerCase();if((h==='wing-ss.com'||h==='www.wing-ss.com')&&(location.pathname==='/'||location.pathname==='/index.html')){location.replace('wing.html'+location.search+location.hash);}}catch(e){}})();
+/* 커스텀 도메인 접속 시 랜딩페이지(wing-modoo)로 이동 / github.io 접속은 기존 대시보드 유지 */
+(function(){try{var h=(location.hostname||'').toLowerCase();if((h==='wing-ss.com'||h==='www.wing-ss.com')&&(location.pathname==='/'||location.pathname==='/index.html')){location.replace('wing-modoo.html'+location.search+location.hash);}}catch(e){}})();
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1708,7 +1708,7 @@ const AD_DAILY_FALLBACK = [
   {d:'2026-12-05', imp:106615, clk:633, ctr:0.59, cpc:199, qty:63, cvr:9.79, cost:126507, conv:1414970, roas:1118.49, live:false},
   {d:'2026-12-06', imp:null, clk:null, ctr:null, cpc:null, qty:null, cvr:null, cost:94953, conv:1306400, roas:1375.84, live:false},
   {d:'2026-12-07', imp:109744, clk:631, ctr:0.57, cpc:192, qty:69, cvr:10.94, cost:121669, conv:1530510, roas:1257.93, live:false},
-  {d:'2026-12-08', imp:null, clk:null, ctr:null, cpc:null, qty:null, cvr:null, cost:17589, conv:null, roas:null, live:true}
+  {d:'2026-12-08', imp:null, clk:null, ctr:null, cpc:null, qty:null, cvr:null, cost:59636, conv:null, roas:null, live:true}
 ];
 let AD_DAILY = null;   /* bigcell-live.json(adDaily) 을 읽으면 여기에 담긴다 */
 /* 표 표시 순서는 최신 날짜가 위(내림차순) — 사용자 요청 "광고보여지는 순서는 최근날짜가 위로"
@@ -1764,7 +1764,9 @@ const AD_CAMPAIGN_FALLBACK = [
   {d:'2026-12-06', key:'rack1400', short:'건조대 1400%', grp:'rack', imp:null, clk:null, ctr:null, qty:null, qty1:null, cvr:null, cpc:null, cost:83643, conv:1252450, conv1:1252450, roas:1496.71, live:false, name:"오늘의 Pick 건조대 )12월3일 목/1400%"},
   {d:'2026-12-06', key:'insole500', short:'깔창 317>500', grp:'ins', imp:null, clk:null, ctr:null, qty:null, qty1:null, cvr:null, cpc:null, cost:11310, conv:53950, conv1:53950, roas:477.01, live:false, name:"깔창) 12월3일/ 317>500으로 시작"},
   {d:'2026-12-07', key:'rack1400', short:'건조대 1400%', grp:'rack', imp:98827, clk:610, ctr:0.62, qty:65, qty1:65, cvr:10.66, cpc:181, cost:110792, conv:1487350, conv1:1487350, roas:1342.47, live:false, name:"오늘의 Pick 건조대 )12월3일 목/1400%"},
-  {d:'2026-12-07', key:'insole500', short:'깔창 317>500', grp:'ins', imp:10917, clk:21, ctr:0.19, qty:4, qty1:4, cvr:19.05, cpc:517, cost:10877, conv:43160, conv1:43160, roas:396.8, live:false, name:"깔창) 12월3일/ 317>500으로 시작"}
+  {d:'2026-12-07', key:'insole500', short:'깔창 317>500', grp:'ins', imp:10917, clk:21, ctr:0.19, qty:4, qty1:4, cvr:19.05, cpc:517, cost:10877, conv:43160, conv1:43160, roas:396.8, live:false, name:"깔창) 12월3일/ 317>500으로 시작"},
+  {d:'2026-12-08', key:'rack1400', short:'건조대 1400%', grp:'rack', imp:null, clk:null, ctr:null, qty:null, qty1:null, cvr:null, cpc:null, cost:54832, conv:null, conv1:null, roas:null, live:true, name:"오늘의 Pick 건조대 )12월3일 목/1400%"},
+  {d:'2026-12-08', key:'insole500', short:'깔창 317>500', grp:'ins', imp:null, clk:null, ctr:null, qty:null, qty1:null, cvr:null, cpc:null, cost:4804, conv:null, conv1:null, roas:null, live:true, name:"깔창) 12월3일/ 317>500으로 시작"}
 ];
 const AD_CAMPAIGN_META_FALLBACK = { omittedDays:[{d:'2026-12-03', imp:252, detail:'11/19 올화이트 159 · 11/19 올크림 68 · 깔창 9/23 25'}] };
 let AD_CAMP = null, AD_CAMP_META = null;
