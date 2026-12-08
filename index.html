@@ -3554,7 +3554,7 @@ function adCampaignTable(rows, full){
     g.rows.forEach((r,i)=>{
       const inf = ADC_INFO[r.key] || {};
       const badge = `<span class="adc-b g-${adcGrp(r.grp)}" title="${esc(r.name||'')}">${esc(r.short)}</span>`;
-      const sub = r.live ? '<span class="adc-sub">23:3x 기준 · 실시간</span>'
+      const sub = r.live ? `<span class="adc-sub">${esc(r.at||'실시간')} 기준 · 실시간</span>`
         : (inf.period ? `<span class="adc-sub">${inf.period} · ${inf.st}</span>` : '');
       body += `<tr class="${r.live?'today':''}">`
         + (i===0 ? `<td class="l adc-date" rowspan="${span}"><b>${r.d.slice(5).replace('-','/')}</b><div class="wd">${DOW[dateObj(r.d).getDay()]}</div></td>` : '')
