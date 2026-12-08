@@ -3767,10 +3767,16 @@ function fixedCostNums(){
   const conf = mRows.filter(r=> r.d!==liveDate);
   const today = mRows.filter(r=> r.d===liveDate);
   const confNet = conf.reduce((a,r)=>a+r.net, 0);
-  const todayNet = today.reduce((a,r)=>a+r.net, 0);
+  let todayNet = today.reduce((a,r)=>a+r.net, 0);
+  let hasToday = today.length>0;
+  /* bigcell-live.json daily에 오늘 행이 아직 없을 때(마감 전)에도 '이번달 현 순수익'에는
+     오늘 실시간 잠정치를 포함한다 — 쿠팡(오늘 포함)과 네이버(오늘 배송완료 포함)를 같은 시점으로 맞춘다. */
+  if(!hasToday && liveDate && String(liveDate).slice(0,7)===month){
+    try{ const lr = liveRow(); if(lr && lr.net!=null && isFinite(lr.net)){ todayNet = lr.net; hasToday = true; } }catch(e){}
+  }
   return {month, confNet, todayNet, now: confNet + todayNet,
     confDays: conf.length, confFrom: conf.length?conf[0].d:null, confTo: conf.length?conf[conf.length-1].d:null,
-    hasToday: today.length>0, liveDate};
+    hasToday, liveDate};
 }
 /* 이번달 남은 일수 · 흑자 전환 일목표 (2026-11-22 추가)
    - 오늘은 브라우저 시간대와 무관하게 한국 시간(Asia/Seoul) 기준
