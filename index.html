@@ -3205,6 +3205,16 @@ function todayOptionsCard(live){
   </div>`;
 }
 function todayCampaignsCard(live){
+  /* 오늘 광고비를 확인하지 못한 날 — 옛 캠페인 값으로 이익을 만들어내지 않고 미확인으로 표시한다 */
+  if(live && live.adPending){
+    return `<div class="card">
+      <div class="card-h">
+        <div><h2>📣 광고 실시간 이익</h2><div class="sub">캠페인별 당일 옵션 마진 − 오늘 광고비(VAT포함)</div></div>
+        <span class="pill">광고비 미확인</span>
+      </div>
+      <div class="note" style="margin-top:8px">오늘 광고비를 확인하지 못했습니다 — 쿠팡 광고센터가 Access Denied로 막혔고 빅셀도 12/08까지 수집돼 12/09 광고비가 없습니다. 광고 전 옵션 마진 합계는 <b>${won(live.profit)}원</b>이며, 광고비가 확인되면 캠페인별 실시간 이익을 계산합니다.</div>
+    </div>`;
+  }
   const camps = Array.isArray(S.live.campaigns) && S.live.campaigns.length ? S.live.campaigns : DEFAULTS.live.campaigns;
   /* 캠페인별 광고비(VAT포함)를 상단 '오늘 광고비'와 같은 총액(live.ad)에 맞춰 1원 단위로 배분한다.
      캠페인별 반올림 합계가 총액과 1원 어긋나 '오늘 순이익'과 '합계'가 달라 보이던 문제를 없앤다. */
