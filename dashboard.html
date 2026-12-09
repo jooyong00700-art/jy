@@ -2347,6 +2347,12 @@ function applyLive(src, prev, mix1, mix2){
   ['date','sales','qty','adExVat','at','profit','options','campaigns'].forEach(k=>{ if(s[k]!=null && s[k]!=='') merged[k] = s[k]; });
   if(s.profit==null || s.profit==='') delete merged.profit;   // 전날 추정치가 오늘로 넘어오지 않게
   else delete merged.profitEstimate;                          // 수집된 실제 마진은 추정치가 아니다
+  /* 광고비를 실제로 확인하지 못한 날(adPending): 저장된 옛 광고비가 오늘로 넘어와
+     순이익이 계산되지 않도록 지운다 — '광고비 확인 대기'로 표시된다 */
+  if(s.adPending===true){
+    delete merged.adExVat; delete merged.adIncVat; merged.adPending = true;
+    if(Array.isArray(s.options) && s.options.length) merged.options = s.options;
+  } else if(s.adPending===false){ merged.adPending = false; }
   delete merged.coupon; delete merged.netSales;
   const c = couponNum(s.coupon), n = couponNum(s.netSales);
   if(c!=null) merged.coupon = c;
