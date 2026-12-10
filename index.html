@@ -3261,7 +3261,7 @@ function todayCampaignsCard(live){
       <thead><tr><th class="l">캠페인</th><th>광고비(VAT포함)</th><th>옵션 마진</th><th>실시간 이익</th></tr></thead>
       <tbody>${rows}</tbody>
     </table></div>
-    <div class="note" style="margin-top:8px">※ 쿠팡 광고센터 당일 전환매출은 익일 확정되어, 당일 해당 옵션 실판매 마진에서 오늘 누적광고비(VAT포함)를 빼서 산출했어요. 캠페인별 광고비는 총 광고비(${won(vatTotal)}원)에 맞춰 1원 단위로 배분해 합계가 위 '오늘 순이익'과 같습니다.</div>
+    <div class="note" style="margin-top:8px">※ 쿠팡 광고센터 당일 전환매출은 익일 확정되어, 당일 해당 옵션 실판매 마진에서 오늘 누적광고비(VAT포함)를 빼서 산출했어요. 캠페인별 광고비는 총 광고비(${won(vatTotal)}원)에 맞춰 1원 단위로 배분해 합계가 위 '오늘 순이익'에서 판매자배송(3P) 몫을 뺀 금액과 같습니다(3P는 광고를 쓰지 않습니다 — 12/09는 좌식테이블 1건 10,379원).</div>
   </div>`;
 }
 
