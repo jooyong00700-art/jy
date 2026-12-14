@@ -2372,7 +2372,9 @@ function liveNumbers(live, mix1, mix2){
 function applyLive(src, prev, mix1, mix2){
   const s = src || {};
   const merged = Object.assign({}, prev||{});
-  ['date','sales','qty','adExVat','at','profit','options','campaigns'].forEach(k=>{ if(s[k]!=null && s[k]!=='') merged[k] = s[k]; });
+  ['date','sales','qty','adExVat','adIncVat','adQty','organicQty','at','profit','options','campaigns'].forEach(k=>{ if(s[k]!=null && s[k]!=='') merged[k] = s[k]; });
+  /* 광고 전환 판매수가 아직 없는 날은 저장된 옛 값(전날 것)이 오늘로 넘어오지 않게 지운다 */
+  if('adQty' in s && (s.adQty==null || s.adQty==='')){ delete merged.adQty; delete merged.organicQty; }
   if(s.profit==null || s.profit==='') delete merged.profit;   // 전날 추정치가 오늘로 넘어오지 않게
   else delete merged.profitEstimate;                          // 수집된 실제 마진은 추정치가 아니다
   /* 광고비를 실제로 확인하지 못한 날(adPending): 저장된 옛 광고비가 오늘로 넘어와
