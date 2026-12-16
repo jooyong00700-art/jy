@@ -828,7 +828,8 @@ const DAILY = [
   {d:'2026-12-11', sales:1698590, coupon:208400, netSales:1490190, profit:293273, ad:100938, qty:81, adQty:44, organicQty:37}, /* 빅셀 12-11 확정(2026-12-14 20:4x) — 쿠폰 전 1,698,590 · 실매출 1,490,190 · 이익금 293,273 · 광고비 100,938(VAT 포함) · 순수익 192,335 */
   {d:'2026-12-12', sales:2342600, coupon:283200, netSales:2059400, profit:376071, ad:136325, qty:110, adQty:73, organicQty:37}, /* 빅셀 12-12 확정(2026-12-14 20:4x) — 쿠폰 전 2,342,600 · 실매출 2,059,400 · 이익금 376,071 · 광고비 136,325(VAT 포함) · 순수익 239,746 */
   {d:'2026-12-13', sales:2101810, coupon:269000, netSales:1832810, profit:366014, ad:141164, qty:97, adQty:60, organicQty:37} /* 빅셀 12-13 확정(2026-12-14 20:4x) — 쿠폰 전 2,101,810 · 실매출 1,832,810 · 이익금 366,014 · 광고비 141,164(VAT 포함) · 순수익 224,850 */,
-  {d:'2026-12-14', sales:2086110, coupon:255600, netSales:1830510, profit:354155, ad:119262, qty:99, adQty:62, organicQty:37},   /* 빅셀 12-14 확정(2026-12-15 09:4x) — 쿠폰 전 2,086,110 · 실매출 1,830,510 · 이익금 354,155 · 광고비 119,262(VAT 포함) · 순수익 234,893 (로켓그로스 99개 · 3P 0건) */
+  {d:'2026-12-14', sales:2201060, coupon:270600, netSales:1930460, profit:372756, ad:119262, qty:104, adQty:62, organicQty:42}, /* 빅셀 12-14 재수집(12/16 10:0x) — 쿠폰 전 2,201,060 · 실매출 1,930,460 · 이익금 372,756 · 광고비 119,262(VAT 포함) · 순수익 253,494 (로켓그로스 104개 · 3P 0건 / 12-15 09:4x 값 99개·1,830,510·234,893에서 상향) */
+  {d:'2026-12-15', sales:1919230, coupon:204000, netSales:1715230, profit:562484, ad:113039, qty:77, adQty:45, organicQty:32}, /* 빅셀 12-15 확정(2026-12-16 09:5x) — 쿠폰 전 1,919,230 · 실매출 1,715,230 · 이익금 562,484 · 광고비 113,039(VAT 포함) · 순수익 449,445 (로켓그로스 71 + 3P 이사가방 5·좌식테이블 1) */
 ];
 
 /* ================= 빅셀 일자별 실적(2024-08~2026-04 신규 수집 · 2026-05~11 기존, 빅셀 캘린더 원문) ================= */
@@ -1730,7 +1731,8 @@ const AD_DAILY_FALLBACK = [
   {d:'2026-12-11', imp:98435, clk:443, ctr:0.45, cpc:207, qty:44, cvr:9.93, cost:91762, conv:819560, roas:893.14, live:false},
   {d:'2026-12-12', imp:129601, clk:602, ctr:0.46, cpc:206, qty:73, cvr:12.13, cost:123931, conv:1363770, roas:1100.43, live:false},
   {d:'2026-12-13', imp:133609, clk:666, ctr:0.5, cpc:193, qty:60, cvr:9.01, cost:128331, conv:1131900, roas:882.02, live:false},
-  {d:'2026-12-14', imp:123491, clk:530, ctr:0.43, cpc:205, qty:62, cvr:11.7, cost:108420, conv:1200380, roas:1107.16, live:false}
+  {d:'2026-12-14', imp:123491, clk:530, ctr:0.43, cpc:205, qty:62, cvr:11.7, cost:108420, conv:1200380, roas:1107.16, live:false},
+  {d:'2026-12-15', imp:135904, clk:521, ctr:0.38, cpc:197, qty:45, cvr:8.64, cost:102763, conv:872550, roas:849.09, live:false}
 ];
 let AD_DAILY = null;   /* bigcell-live.json(adDaily) 을 읽으면 여기에 담긴다 */
 /* 표 표시 순서는 최신 날짜가 위(내림차순) — 사용자 요청 "광고보여지는 순서는 최근날짜가 위로"
@@ -1800,7 +1802,9 @@ const AD_CAMPAIGN_FALLBACK = [
   {d:'2026-12-13', key:'insole500', short:'깔창 317>500', grp:'ins', imp:25218, clk:41, ctr:0.16, qty:6, qty1:null, cvr:14.63, cpc:346, cost:14170, conv:56440, conv1:null, roas:398.31, live:false, name:"깔창) 12월3일/ 317>500으로 시작"},
   {d:'2026-12-13', key:'rack1400', short:'건조대 1400%', grp:'rack', imp:108391, clk:625, ctr:0.58, qty:54, qty1:null, cvr:8.64, cpc:183, cost:114161, conv:1075460, conv1:null, roas:942.06, live:false, name:"오늘의 Pick 건조대 )12월3일 목/1400%"},
   {d:'2026-12-14', key:'insole500', short:'깔창 317>500', grp:'ins', imp:21654, clk:36, ctr:0.17, qty:3, qty1:null, cvr:8.33, cpc:377, cost:13577, conv:29970, conv1:null, roas:220.74, live:false, name:"깔창) 12월3일/ 317>500으로 시작"},
-  {d:'2026-12-14', key:'rack1400', short:'건조대 1400%', grp:'rack', imp:101837, clk:494, ctr:0.49, qty:59, qty1:null, cvr:11.94, cpc:192, cost:94843, conv:1170410, conv1:null, roas:1234.05, live:false, name:"오늘의 Pick 건조대 )12월3일 목/1400%"}
+  {d:'2026-12-14', key:'rack1400', short:'건조대 1400%', grp:'rack', imp:101837, clk:494, ctr:0.49, qty:59, qty1:null, cvr:11.94, cpc:192, cost:94843, conv:1170410, conv1:null, roas:1234.05, live:false, name:"오늘의 Pick 건조대 )12월3일 목/1400%"},
+  {d:'2026-12-15', key:'insole500', short:'깔창 317>500', grp:'ins', imp:16296, clk:24, ctr:0.15, qty:2, qty1:null, cvr:8.33, cpc:315, cost:7551, conv:19980, conv1:null, roas:264.6, live:false, name:"깔창) 12월3일/ 317>500으로 시작"},
+  {d:'2026-12-15', key:'rack1400', short:'건조대 1400%', grp:'rack', imp:119608, clk:497, ctr:0.42, qty:43, qty1:null, cvr:8.65, cpc:192, cost:95212, conv:852570, conv1:null, roas:895.44, live:false, name:"오늘의 Pick 건조대 )12월3일 목/1400%"}
 ];
 const AD_CAMPAIGN_META_FALLBACK = { omittedDays:[{d:'2026-12-03', imp:252, detail:'11/19 올화이트 159 · 11/19 올크림 68 · 깔창 9/23 25'}] };
 let AD_CAMP = null, AD_CAMP_META = null;
@@ -2400,26 +2404,24 @@ const DEFAULTS = {
   fcBasis:'both',           // 고정지출 차감 기준: coupang(쿠팡만) | both(쿠팡+네이버 합산)
   apiUrl:'https://raw.githubusercontent.com/jooyong00700-art/jy/main/bigcell-live.json', // 자동 수집 엔드포인트 (JSON)
   live:{
-    date:'2026-12-14', sales:2086110, coupon:255600, netSales:1830510, qty:99, adExVat:108420, adIncVat:119262, adPending:false, profit:354155, netProfit:234893, adQty:62, organicQty:37, at:'빅셀 확정(12/15 09:4x)',
+    date:'2026-12-15', sales:1919230, coupon:204000, netSales:1715230, qty:77, adExVat:102763, adIncVat:113039, adPending:false, profit:562484, netProfit:449445, adQty:45, organicQty:32, at:'빅셀 확정(12/16 09:5x)',
     options:[
-      {optionId:'90451193374',name:'건조대 올화이트',qty:47,sales:1080530,coupon:141000,margin:174850},
-      {optionId:'92552270128',name:'건조대 올크림',qty:28,sales:643720,coupon:84000,margin:104165},
-      {optionId:'90451193372',name:'건조대 올블랙',qty:7,sales:160930,coupon:21000,margin:26041},
-      {optionId:'92496571616',name:'깔창 230-235',qty:3,sales:32370,coupon:2400,margin:11663},
+      {optionId:'90451193374',name:'건조대 올화이트',qty:34,sales:781660,coupon:102000,margin:126486},
+      {optionId:'92552270128',name:'건조대 올크림',qty:24,sales:551760,coupon:72000,margin:89285},
+      {optionId:'9869334619',name:'이사가방(판매자배송 3P)',qty:5,sales:322450,coupon:0,margin:294784},
+      {optionId:'90451193372',name:'건조대 올블랙',qty:6,sales:137940,coupon:18000,margin:22321},
       {optionId:'92496571651',name:'깔창 240-245',qty:3,sales:32370,coupon:2400,margin:11661},
-      {optionId:'92496571626',name:'깔창 260-265',qty:2,sales:21580,coupon:1600,margin:7774},
-      {optionId:'92496571669',name:'깔창 250-255',qty:2,sales:21580,coupon:1600,margin:7774},
-      {optionId:'90810838970',name:'건조대 올화이트 반품-미사용(17,990)',qty:1,sales:17990,coupon:0,margin:1958},
-      {optionId:'90677156164',name:'건조대 올화이트 반품-최상(클리어런스 15,990)',qty:1,sales:15990,coupon:0,margin:195},
-      {optionId:'92740267117',name:'건조대 올크림 반품-최상(15,990)',qty:1,sales:15990,coupon:0,margin:195},
+      {optionId:'9395470256',name:'좌식테이블(판매자배송 3P)',qty:1,sales:29990,coupon:8000,margin:10378},
+      {optionId:'92641617692',name:'건조대 올크림 반품-미사용(17,990)',qty:1,sales:17990,coupon:0,margin:1958},
+      {optionId:'90691673256',name:'건조대 올화이트 반품-상(14,990)',qty:1,sales:14990,coupon:0,margin:-686},
       {optionId:'92907160699',name:'건조대 올크림 반품-상(14,990)',qty:1,sales:14990,coupon:0,margin:-686},
-      {optionId:'92496571610',name:'깔창 280-285',qty:1,sales:10790,coupon:800,margin:3887},
-      {optionId:'92496571631',name:'깔창 270-275',qty:1,sales:10790,coupon:800,margin:3887},
-      {optionId:'92915772578',name:'깔창 240-245 반품-최상(6,490)',qty:1,sales:6490,coupon:0,margin:791}
+      {optionId:'92496571626',name:'깔창 260-265',qty:1,sales:10790,coupon:800,margin:3887},
+      {optionId:'92496571669',name:'깔창 250-255',qty:1,sales:10790,coupon:800,margin:3887},
+      {optionId:'92821032387',name:'깔창 230-235 반품-최상(6,490)',qty:-1,sales:-6490,coupon:0,margin:-791}
     ],
     campaigns:[
-      {name:'오늘의 Pick 건조대 )12월3일 목/1400%',status:'운영 중 · 매출최적화',spendExVat:94843,spendVat:104327,margin:306718,profit:202391,note:'빅셀 광고 캠페인 분석 12/14 · 광고비 104327원(VAT 포함)'},
-      {name:'깔창) 12월3일/ 317>500으로 시작',status:'운영 중 · 매출최적화',spendExVat:13577,spendVat:14935,margin:47437,profit:32502,note:'빅셀 광고 캠페인 분석 12/14 · 광고비 14935원(VAT 포함)'}
+      {name:'오늘의 Pick 건조대 )12월3일 목/1400%',status:'운영 중 · 매출최적화',spendExVat:95212,spendVat:104733,margin:238678,profit:133945,note:'빅셀 광고 캠페인 분석 12/15 · 광고비 104733원(VAT 포함)'},
+      {name:'깔창) 12월3일/ 317>500으로 시작',status:'운영 중 · 매출최적화',spendExVat:7551,spendVat:8306,margin:18644,profit:10338,note:'빅셀 광고 캠페인 분석 12/15 · 광고비 8306원(VAT 포함)'}
     ]
   },
   memos:{},
