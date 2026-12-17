@@ -830,7 +830,7 @@ const DAILY = [
   {d:'2026-12-13', sales:2101810, coupon:269000, netSales:1832810, profit:366014, ad:141164, qty:97, adQty:60, organicQty:37} /* 빅셀 12-13 확정(2026-12-14 20:4x) — 쿠폰 전 2,101,810 · 실매출 1,832,810 · 이익금 366,014 · 광고비 141,164(VAT 포함) · 순수익 224,850 */,
   {d:'2026-12-14', sales:2201060, coupon:270600, netSales:1930460, profit:372756, ad:119262, qty:104, adQty:62, organicQty:42}, /* 빅셀 12-14 재수집(12/16 10:0x) — 쿠폰 전 2,201,060 · 실매출 1,930,460 · 이익금 372,756 · 광고비 119,262(VAT 포함) · 순수익 253,494 (로켓그로스 104개 · 3P 0건 / 12-15 09:4x 값 99개·1,830,510·234,893에서 상향) */
   {d:'2026-12-15', sales:1919230, coupon:204000, netSales:1715230, profit:562484, ad:113039, qty:77, adQty:45, organicQty:32}, /* 빅셀 12-15 확정(2026-12-16 09:5x) — 쿠폰 전 1,919,230 · 실매출 1,715,230 · 이익금 562,484 · 광고비 113,039(VAT 포함) · 순수익 449,445 (로켓그로스 71 + 3P 이사가방 5·좌식테이블 1) */
-  {d:'2026-12-16', sales:2449530, coupon:247600, netSales:2201930, profit:711326, ad:139875, qty:107, adQty:55, organicQty:52} /* 빅셀 12-16 확정(2026-12-17 09:5x) — 쿠폰 전 2,449,530 · 실매출 2,201,930 · 이익금 711,326 · 광고비 139,875(VAT 포함) · 순수익 571,451 (로켓그로스 101 + 3P 이사가방 6) */
+  {d:'2026-12-16', sales:2062590, coupon:247600, netSales:1814990, profit:357586, ad:139875, qty:101, adQty:55, organicQty:46} /* 빅셀 12-16 확정(2026-12-17 17:5x · 3P 제외) — 쿠폰 전 2,062,590 · 실매출 1,814,990 · 이익금 357,586 · 광고비 139,875(VAT 포함) · 순수익 217,711 (로켓그로스 101개). 판매자배송 이사가방 6건(매출 386,940·이익금 353,741)은 사용자 지시로 전부 제외 */
 ];
 
 /* ================= 빅셀 일자별 실적(2024-08~2026-04 신규 수집 · 2026-05~11 기존, 빅셀 캘린더 원문) ================= */
@@ -2408,11 +2408,10 @@ const DEFAULTS = {
   fcBasis:'both',           // 고정지출 차감 기준: coupang(쿠팡만) | both(쿠팡+네이버 합산)
   apiUrl:'https://raw.githubusercontent.com/jooyong00700-art/jy/main/bigcell-live.json', // 자동 수집 엔드포인트 (JSON)
   live:{
-    date:'2026-12-16', sales:2449530, coupon:247600, netSales:2201930, qty:107, adExVat:127159, adIncVat:139875, adPending:false, profit:711326, netProfit:571451, adQty:55, organicQty:52, at:'빅셀 확정(12/17 09:5x)',
+    date:'2026-12-16', sales:2062590, coupon:247600, netSales:1814990, qty:101, adExVat:127159, adIncVat:139875, adPending:false, profit:357586, netProfit:217711, adQty:55, organicQty:46, at:'빅셀 확정(12/17 09:5x · 3P 제외)',
     options:[
       {optionId:'90451193374',name:'건조대 올화이트',qty:46,sales:1057540,coupon:138000,margin:171129},
       {optionId:'92552270128',name:'건조대 올크림',qty:27,sales:620730,coupon:81000,margin:100445},
-      {optionId:'9869334619',name:'이사가방(판매자배송 3P)',qty:6,sales:386940,coupon:0,margin:353740},
       {optionId:'90451193372',name:'건조대 올블랙',qty:5,sales:114950,coupon:15000,margin:18601},
       {optionId:'92496571669',name:'깔창 250-255',qty:8,sales:86320,coupon:6400,margin:31097},
       {optionId:'92496571616',name:'깔창 230-235',qty:5,sales:53950,coupon:4000,margin:19436},
@@ -3287,7 +3286,7 @@ function todayCampaignsCard(live){
       <thead><tr><th class="l">캠페인</th><th>광고비(VAT포함)</th><th>옵션 마진</th><th>실시간 이익</th></tr></thead>
       <tbody>${rows}</tbody>
     </table></div>
-    <div class="note" style="margin-top:8px">※ 쿠팡 광고센터 당일 전환매출은 익일 확정되어, 당일 해당 옵션 실판매 마진에서 오늘 누적광고비(VAT포함)를 빼서 산출했어요. 캠페인별 광고비는 총 광고비(${won(vatTotal)}원)에 맞춰 1원 단위로 배분해 합계가 위 '오늘 순이익'에서 판매자배송(3P) 몫을 뺀 금액과 같습니다(3P는 광고를 쓰지 않습니다 — 12/09는 좌식테이블 1건 10,379원).</div>
+    <div class="note" style="margin-top:8px">※ 쿠팡 광고센터 당일 전환매출은 익일 확정되어, 당일 해당 옵션 실판매 마진에서 오늘 누적광고비(VAT포함)를 빼서 산출했어요. 캠페인별 광고비는 총 광고비(${won(vatTotal)}원)에 맞춰 1원 단위로 배분해 합계가 위 '오늘 순이익'과 같습니다(12/16부터 판매자배송 3P 매출·이익금·순수익은 대시보드에서 전부 제외 — 사용자 지시 2026-12-17).</div>
   </div>`;
 }
 
