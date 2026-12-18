@@ -131,7 +131,9 @@ input:disabled,select:disabled,textarea:disabled{background:var(--soft);color:va
 .tab:hover{background:var(--soft)}
 .tab.active{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 10px 20px -14px rgba(0,199,60,.9)}
 .wrap{max-width:1180px;margin:0 auto;padding:18px 18px 36px}
-.pane{display:grid;gap:16px}
+.pane{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.pane > *{min-width:0}
+.pane .tbl-wrap{max-width:100%}
 .app-foot{text-align:center;padding:6px 16px 30px;color:#96A69C;font-size:12px;font-weight:600}
 
 /* ---------- 카드/공통 ---------- */
