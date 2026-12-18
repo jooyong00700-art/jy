@@ -210,7 +210,7 @@ input:disabled,select:disabled,textarea:disabled{background:var(--soft);color:va
 .day-reason{grid-column:1/-1;font-size:12.5px;color:var(--muted);padding-left:2px}
 
 /* ---------- 관리자: 통계/현황판 ---------- */
-.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px}
 .stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:13px 14px 11px}
 .stat span{display:block;font-size:12px;font-weight:700;color:var(--muted)}
 .stat b{display:block;margin-top:2px;font-size:26px;font-weight:900;letter-spacing:-.6px;font-variant-numeric:tabular-nums;line-height:1.15}
@@ -292,7 +292,8 @@ table.tbl tr.inactive td{opacity:.55}
   .clock-chip span{display:none}
   .tb-btn{padding:6px 10px;font-size:12px}
   .user-chip{font-size:13px;padding:4px 4px}
-  .tabs{padding:0 13px 9px}
+  .tabs{padding:0 13px 9px;flex-wrap:wrap;overflow-x:visible;gap:6px}
+  .tab{padding:7px 13px;font-size:13px}
   .wrap{padding:13px 13px 30px}
   .card{padding:17px 15px;border-radius:19px}
   .hero{padding:18px 16px;border-radius:21px}
@@ -432,7 +433,7 @@ table.tbl tr.inactive td{opacity:.55}
 /* =========================================================================
    0. 상수 · 유틸
    ========================================================================= */
-var STORE = { api:'wing_att_api', token:'wing_att_token', demo:'wing_att_demo_v2' };
+var STORE = { api:'wing_att_api', token:'wing_att_token', demo:'wing_att_demo_v3' };
 var API_RE = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
 var TABS = [
   { id:'my', label:'내 근태', admin:false },
@@ -784,9 +785,12 @@ function seedDemo(){
   leaves.push({ id:'LP2', createdAt: today + ' 09:10:00', loginId:'wing06', name:'조시우', type:'월차', days:1, date:wd2, reason:'개인 사정', status:'대기', by:'', decidedAt:'', rejectReason:'' });
   leaves.push({ id:'LP3', createdAt: today + ' 09:32:00', loginId:'wing09', name:'한지우', type:'오전반차', days:0.5, date:wd3, reason:'병원 예약', status:'대기', by:'', decidedAt:'', rejectReason:'' });
 
-  // 반려/취소 이력
-  leaves.push({ id:'LH1', createdAt: prevM + '-20 11:00:00', loginId:'wing08', name:'임하준', type:'월차', days:1, date: prevM + '-24', reason:'개인 사정', status:'반려', by:'김하늘', decidedAt: prevM + '-20 13:10:00', rejectReason:'해당 주간 인원 부족' });
-  leaves.push({ id:'LH2', createdAt: prevM + '-12 15:20:00', loginId:'wing09', name:'한지우', type:'오후반차', days:0.5, date: prevM + '-14', reason:'병원 진료', status:'취소', by:'한지우(신청자)', decidedAt: prevM + '-12 16:00:00', rejectReason:'' });
+  // 반려/취소 이력 (주중 날짜로)
+  var prevWDs = monthDates(prevM).filter(function(x){ return x.dow >= 1 && x.dow <= 5; });
+  var rejectDay = prevWDs.filter(function(x){ return +x.date.slice(8) >= 22; })[0] || prevWDs[prevWDs.length - 1];
+  var cancelDay = prevWDs.filter(function(x){ return +x.date.slice(8) >= 12; })[0] || prevWDs[0];
+  leaves.push({ id:'LH1', createdAt: prevM + '-20 11:00:00', loginId:'wing08', name:'임하준', type:'월차', days:1, date: rejectDay.date, reason:'개인 사정', status:'반려', by:'김하늘', decidedAt: prevM + '-20 13:10:00', rejectReason:'해당 주간 인원 부족' });
+  leaves.push({ id:'LH2', createdAt: prevM + '-12 15:20:00', loginId:'wing09', name:'한지우', type:'오후반차', days:0.5, date: cancelDay.date, reason:'병원 진료', status:'취소', by:'한지우(신청자)', decidedAt: prevM + '-12 16:00:00', rejectReason:'' });
 
   // 초기지급 이력(예시)
   employees.forEach(function(emp, e){

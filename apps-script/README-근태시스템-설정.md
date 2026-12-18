@@ -70,6 +70,15 @@
 > GitHub Pages 주소(`.../attendance.html`)가 열리지 않는 환경(도메인 연결 이슈 등)에서는 같은 파일을
 > `htmlpreview.github.io` 미리보기 주소로 열 수 있습니다. 이 경우 링크가 `#api=...` 형식으로 생성됩니다. (동일하게 동작)
 
+### 접속 주소 참고 (2026-12-18 기준)
+
+- **정식 주소**(`wing-ss.com` 도메인이 GitHub Pages를 가리키게 복구된 뒤): `https://wing-ss.com/attendance.html`
+- 현재 `wing-ss.com` DNS가 옛 서버(`222.122.39.84`)를 가리켜 도메인이 열리지 않으면, 공개 저장소의 같은 파일을 아래 미리보기 주소로 열 수 있습니다.
+  - `https://raw.githack.com/jooyong00700-art/jy/main/attendance.html` — HTML로 바로 열리고 `?api=`도 그대로 동작
+  - `https://htmlpreview.github.io/?https://raw.githubusercontent.com/jooyong00700-art/jy/main/attendance.html` — 공유 링크는 `#api=...` 형식으로 생성됨
+
+> 세 주소 모두 같은 저장소(`jooyong00700-art/jy` `main`)의 `attendance.html` 한 파일을 보여줍니다. 코드 안에는 어떤 직원 정보도 없습니다.
+
 ---
 
 ## 4단계. 첫 관리자 로그인 후 할 일 (1분)
