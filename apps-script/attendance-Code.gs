@@ -2,28 +2,34 @@
  * ============================================================================
  * 주식회사 윙 (WING) — 근태·월차 관리 Google Apps Script 백엔드
  * ============================================================================
- * 사용할 시트(자동 생성): 직원목록 · 출퇴근기록 · 휴가신청 · 월차부여이력 · 설정
+ * 사용할 시트(자동 생성): 직원목록 · 출퇴근기록 · 휴가신청 · 월차부여이력 · 설정 · 1주년정산
+ *
+ * ▶ 휴가 규칙 (실무 시트 기준)
+ *   · 입사 1년 미만: 입사일 응당일(매월 같은 날) 기준 1~11회차, 회차별 1개월 개근 시 월차 +1 (최대 11일)
+ *   · 1주년: 1년 미만 월차 사용기한 종료(남은 일수 = 정산 대상) + 15일 연차 발생
+ *   · 사용일이 1주년 전이면 1년 미만 월차, 1주년 당일 이후면 15일 연차에서 차감
+ *   · 승인된 미래 휴가는 '예정'으로 따로 표시 (현재 잔여 / 예정 반영 후 잔여)
  *
  * ▶ 최초 설정 (구글 시트에서 실행)
  *   1) 구글 스프레드시트를 하나 만들고 [확장 프로그램] > [Apps Script] 를 엽니다.
  *   2) 이 파일 전체를 Code.gs 에 붙여넣고 저장합니다.
  *   3) 함수 목록에서 `setupSheets` 를 선택해 실행 → 권한 승인 → 관리자 비밀번호 입력.
- *      (시트 5개 자동 생성 + 관리자 계정 admin + 직원 템플릿 wing01~wing09 생성)
+ *      (시트 6개 자동 생성 + 관리자 계정 admin + 직원 템플릿 wing01~wing09 생성)
  *   4) [배포] > [새 배포] > 유형: 웹 앱
  *        · 설명: WING 근태 API
  *        · 다음 사용자로 실행: 나
  *        · 액세스 권한: anyone (Anyone with the link)
  *      → 웹 앱 URL(https://script.google.com/macros/s/..../exec) 복사.
  *   5) attendance.html 의 [?api=웹앱URL] 링크 또는 화면의 [API 주소 설정]에 붙여넣어 연결.
- *   6) (선택) 개근 월차 자동 지급: 함수 `installMonthlyTrigger` 를 한 번 실행하면
- *      매월 1일 오전 9~10시에 지난달 개근분을 자동 지급하는 트리거가 등록됩니다.
+ *   6) (선택) 개근 월차·1주년 연차 자동 지급: 함수 `installMonthlyTrigger` 를 한 번 실행하면
+ *      매일 오전 9~10시에 그날 도래한 회차(직원별 입사일 응당일)와 1주년 연차를 자동 지급하는 트리거가 등록됩니다.
  *
  * ▶ 수정 후에는 [배포] > [배포 관리] > 수정(연필) > 버전: 새 버전 > 배포 로
  *   다시 배포해야 웹 앱 URL에 반영됩니다.
  * ============================================================================
  */
 
-var VERSION = '1.0.0';
+var VERSION = '2.0.0';
 var TZ = 'Asia/Seoul';
 var TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 자동 로그인 30일
 
@@ -32,7 +38,8 @@ var SHEETS = {
   ATT: '출퇴근기록',
   LEAVE: '휴가신청',
   LEDGER: '월차부여이력',
-  SET: '설정'
+  SET: '설정',
+  ANNIV: '1주년정산'
 };
 
 var HEADERS = {
@@ -40,7 +47,8 @@ var HEADERS = {
   ATT: ['기록ID', '날짜', '사번', '이름', '출근시각', '출근판정', '출근사유', '퇴근시각', '퇴근판정', '퇴근사유', '근무시간(분)', '등록시각', '수정시각'],
   LEAVE: ['신청ID', '신청시각', '사번', '이름', '종류', '일수', '사용일', '사유', '상태', '처리자', '처리시각', '반려사유'],
   LEDGER: ['이력ID', '일자', '사번', '이름', '구분', '변동일수', '적용월/사용일', '사유/참조', '처리자', '등록시각'],
-  SET: ['항목', '값', '설명']
+  SET: ['항목', '값', '설명'],
+  ANNIV: ['사번', '이름', '1주년', '정산상태', '비고', '수정시각', '수정자']
 };
 
 var DEFAULT_SETTINGS = {
@@ -51,6 +59,7 @@ var DEFAULT_SETTINGS = {
   halfDayAmStart: '14:00',   // 오전반차 승인일 출근 정상 기준
   halfDayPmEnd: '14:00',     // 오후반차 승인일 퇴근 정상 기준
   monthlyGrantDays: '1',     // 개근 시 지급 월차 일수
+  annualGrantDays: '15',     // 1주년(이후 매년) 발생 연차 일수
   holidays: ''               // 개근 계산에서 제외할 공휴일·휴무일 (YYYY-MM-DD,쉼표)
 };
 var SETTING_DESC = {
@@ -60,11 +69,13 @@ var SETTING_DESC = {
   overtimeStart: '이 시각 이후 퇴근 시 야근 사유 필수 (workEnd보다 뒤여야 함)',
   halfDayAmStart: '오전반차 승인일의 출근 정상 기준 시각',
   halfDayPmEnd: '오후반차 승인일의 퇴근 정상 기준 시각',
-  monthlyGrantDays: '전월 개근(결근 0일) 시 자동 부여할 월차 일수',
+  monthlyGrantDays: '1년 미만 1개월 개근 시 부여할 월차 일수 (기본 1일)',
+  annualGrantDays: '1주년(이후 매년) 발생하는 연차 일수 (기본 15일)',
   holidays: '개근 정산에서 제외할 공휴일·휴무일 (YYYY-MM-DD, 쉼표로 구분)'
 };
 
-var LEAVE_TYPES = ['월차', '오전반차', '오후반차'];
+var LEAVE_TYPES = ['월차', '오전반차', '오후반차', '무급'];
+var ANNIV_STATUSES = ['없음', '확인 필요', '정산 완료', '1주년 이후 확인'];
 var ROLE_ADMIN = '관리자';
 var ROLE_EMP = '직원';
 
@@ -148,6 +159,9 @@ function handle_(req) {
       case 'adminLeaveDecision': return ok_(adminLeaveDecision_(emp, req));
       case 'adminAdjustLeave': return ok_(adminAdjustLeave_(emp, req));
       case 'adminGrantMonthly': return ok_(adminGrantMonthly_(emp, req));
+      case 'adminGrantCycle': return ok_(adminGrantMonthly_(emp, req));
+      case 'adminAddLeave': return ok_(adminAddLeave_(emp, req));
+      case 'adminAnniversaryStatus': return ok_(adminAnniversaryStatus_(emp, req));
       case 'adminEmployees': return ok_(adminEmployees_(req));
       case 'adminSaveEmployee': return ok_(adminSaveEmployee_(emp, req));
       case 'adminResetPassword': return ok_(adminResetPassword_(emp, req));
@@ -184,9 +198,9 @@ function setupSheets() {
     }
   }
 
-  // 1) 시트 5개 + 헤더
+  // 1) 시트 6개 + 헤더
   var created = [];
-  [SHEETS.EMP, SHEETS.ATT, SHEETS.LEAVE, SHEETS.LEDGER, SHEETS.SET].forEach(function (name) {
+  [SHEETS.EMP, SHEETS.ATT, SHEETS.LEAVE, SHEETS.LEDGER, SHEETS.SET, SHEETS.ANNIV].forEach(function (name) {
     var sh = ss.getSheetByName(name);
     if (!sh) {
       sh = ss.insertSheet(name);
@@ -282,14 +296,15 @@ function setupSheets() {
   var msg = '✅ 주식회사 윙 근태 시스템 설정이 완료되었습니다.' +
     '\n- 새로 만든 시트: ' + (created.length ? created.join(', ') : '없음 (이미 존재)') + note +
     '\n\n다음 단계: [배포] > [새 배포] > 유형: 웹 앱 > 실행: 나 > 액세스: anyone → URL 복사 → attendance.html 의 [API 주소 설정]에 연결.' +
-    '\n(선택) 매월 자동 개근 정산: 함수 installMonthlyTrigger 를 한 번 실행.';
+    '\n(선택) 매일 자동 개근·1주년 정산: 함수 installMonthlyTrigger 를 한 번 실행.';
   Logger.log(msg);
   if (ui) { try { ui.alert(msg); } catch (e4) { /* 무시 */ } }
   return msg;
 }
 
 /**
- * (선택) 매월 1일 오전 9~10시에 지난달 개근분을 자동 지급하는 시간 기반 트리거 등록.
+ * (선택) 매일 오전 9~10시에 그날 도래한 개근 월차 회차와 1주년 연차를 자동 지급하는 트리거 등록.
+ * 회차 발생일이 직원마다 입사일 응당일로 다르기 때문에 매일 확인합니다.
  * 함수 목록에서 한 번 실행해 주세요.
  */
 function installMonthlyTrigger() {
@@ -299,23 +314,21 @@ function installMonthlyTrigger() {
   });
   ScriptApp.newTrigger('grantMonthlyLeave')
     .timeBased()
-    .onMonthDay(1)
+    .everyDays(1)
     .atHour(9)
     .nearMinute(0)
     .create();
-  var msg = '✅ 매월 1일 오전 9시경 지난달 개근 월차를 자동 지급하는 트리거를 등록했습니다.';
+  var msg = '✅ 매일 오전 9시경 개근 월차(입사일 응당일 회차)와 1주년 연차를 자동 지급하는 트리거를 등록했습니다.';
   Logger.log(msg);
   return msg;
 }
 
 /**
- * (시간 기반 트리거 전용 / 수동 실행 가능) 지난달 개근 직원에게 월차 자동 부여.
- * 트리거에 인자가 없으므로 지난달(전월 1일~말일)을 대상으로 합니다.
+ * (시간 기반 트리거 전용 / 수동 실행 가능) 오늘 도래한 회차·1주년을 확인해 자동 부여합니다.
  */
 function grantMonthlyLeave() {
-  var month = prevMonth_('');
-  var res = runMonthlyGrant_(month, '자동(트리거)');
-  Logger.log('월차 자동 부여 ' + month + ': 지급 ' + res.granted.length + '명 / 제외 ' + res.skipped.length + '명');
+  var res = runGrantCycle_('자동(트리거)');
+  Logger.log('개근·연차 정산 ' + res.asOf + ': 월차 ' + res.granted.length + '건 / 연차 ' + res.anniversary.length + '건 / 제외 ' + res.skipped.length);
   return res;
 }
 
@@ -337,6 +350,7 @@ function keyOfSheet_(name) {
   if (name === SHEETS.ATT) return 'ATT';
   if (name === SHEETS.LEAVE) return 'LEAVE';
   if (name === SHEETS.LEDGER) return 'LEDGER';
+  if (name === SHEETS.ANNIV) return 'ANNIV';
   return 'SET';
 }
 
@@ -473,6 +487,306 @@ function monthDates_(month) {
     var dt = new Date(Date.UTC(y, m - 1, d));
     if (dt.getUTCMonth() !== m - 1) break;
     out.push({ date: y + '-' + pad2(m) + '-' + pad2(d), dow: dt.getUTCDay() });
+  }
+  return out;
+}
+
+// ============================================================================
+// 3-1. 연차 규칙 엔진 (attendance.html 과 동일 코드)
+// ============================================================================
+
+/* ============================================================================
+   연차 규칙 엔진 — attendance-Code.gs 와 attendance.html 이 같은 코드를 씁니다.
+   · 입사 1년 미만 : 입사일 응당일(매월 같은 날) 기준 1~11회차, 회차별 1개월 개근 시 월차 +1 (최대 11일)
+   · 1주년        : 1년 미만 월차 사용기한 종료(남은 일수 = 정산 대상) + 15일 연차 발생
+                    (15일 연차 사용기한 = 1주년 ~ 다음 해 1주년 전날)
+   · 차감 규칙    : 사용일이 1주년 전이면 1년 미만 월차, 1주년 당일 이후면 해당 연차연도에서 차감
+   · 예정 휴가    : 승인된 휴가 중 사용일이 오늘 이후면 '예정'으로 따로 집계
+   ============================================================================ */
+var ENG_MAX_MONTHLY = 11;
+var ENG_DEFAULT_ANNUAL = 15;
+var ENG_TYPE_DAYS = { '월차': 1, '오전반차': 0.5, '오후반차': 0.5, '무급': 0 };
+
+function engPad(n) { n = Number(n); return (n < 10 ? '0' : '') + n; }
+function engRound1(n) { return Math.round(Number(n) * 10) / 10; }
+function engParseDate(s) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s === undefined || s === null ? '' : s).trim());
+  if (!m) return null;
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+function engFmtDate(ms) {
+  var d = new Date(ms);
+  return d.getUTCFullYear() + '-' + engPad(d.getUTCMonth() + 1) + '-' + engPad(d.getUTCDate());
+}
+function engAddDays(s, n) {
+  var ms = engParseDate(s);
+  if (ms === null) return '';
+  return engFmtDate(ms + Number(n) * 86400000);
+}
+/** n년 뒤 같은 날 (그 달에 없는 날짜면 말일로 보정: 2/29 → 2/28) */
+function engAddYears(s, n) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+  if (!m) return '';
+  var y = Number(m[1]) + Number(n), mo = Number(m[2]), d = Number(m[3]);
+  var last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  if (d > last) d = last;
+  return y + '-' + engPad(mo) + '-' + engPad(d);
+}
+/** n개월 뒤 같은 날 (그 달에 없는 날짜면 말일로 보정) */
+function engAddMonths(s, n) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+  if (!m) return '';
+  var y = Number(m[1]), mo = Number(m[2]) - 1 + Number(n), d = Number(m[3]);
+  y += Math.floor(mo / 12);
+  mo = ((mo % 12) + 12) % 12;
+  var last = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+  if (d > last) d = last;
+  return y + '-' + engPad(mo + 1) + '-' + engPad(d);
+}
+function engAnniversary(hire, n) { return engAddYears(hire, n); }
+function engDow(s) { var ms = engParseDate(s); return ms === null ? -1 : new Date(ms).getUTCDay(); }
+function engIsWeekday(s) { var w = engDow(s); return w >= 1 && w <= 5; }
+function engTypeDays(type, days) {
+  if (type === '무급') return 0;
+  var d = Number(days);
+  if (isFinite(d) && d > 0) return engRound1(d);
+  var t = ENG_TYPE_DAYS[type];
+  return t === undefined ? 1 : t;
+}
+/** 1년 미만 월차 1~11회차 (기간·발생 예정일) */
+function engRounds(hire) {
+  var out = [];
+  if (engParseDate(hire) === null) return out;
+  for (var k = 1; k <= ENG_MAX_MONTHLY; k++) {
+    var due = engAddMonths(hire, k);
+    out.push({ round: k, start: engAddMonths(hire, k - 1), end: engAddDays(due, -1), due: due });
+  }
+  return out;
+}
+/** 사용일이 속한 bucket: 1주년 전 '월차' / 1주년 이후 '연차' */
+function engBucket(hire, date) {
+  if (engParseDate(hire) === null || engParseDate(date) === null) return '월차';
+  return date < engAnniversary(hire, 1) ? '월차' : '연차';
+}
+/** date 가 몇 년차 연차 기간인지 (1주년=1) */
+function engAnnualYear(hire, date) {
+  if (engParseDate(hire) === null || engParseDate(date) === null) return 0;
+  if (date < engAnniversary(hire, 1)) return 0;
+  var y = Number(date.slice(0, 4));
+  for (var n = 1; n <= 80; n++) {
+    var s = engAnniversary(hire, n);
+    if (date < s) continue;
+    var e = engAddDays(engAnniversary(hire, n + 1), -1);
+    if (date <= e) return n;
+  }
+  return 0;
+}
+/** 원장 행의 bucket: 'M'(1년 미만 월차) / 'A'(연차) / ''(집계 제외) */
+function engLedgerBucket(x) {
+  var k = String((x && x.kind) || '');
+  if (k === '개근월차') return 'M';
+  if (k === '연차부여' || k === '1주년연차') return 'A';
+  if (k === '초기지급' || k === '관리자조정' || k === '정산조정') {
+    return /^\[연차\]/.test(String((x && x.memo) || '')) ? 'A' : 'M';
+  }
+  return '';
+}
+function engLedgerDate(x) {
+  var ap = String((x && x.applyMonth) || '');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(ap)) return ap;
+  var d = String((x && x.date) || '');
+  return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '';
+}
+/**
+ * 직원 1명의 휴가 현황 계산.
+ * emp  : { loginId, name, hireDate }
+ * leaves: [{ loginId, type, days, date, status }]
+ * ledger: [{ loginId, kind, delta, applyMonth, date, memo }]
+ * opts  : { today, annualDays, attendance: { 'YYYY-MM-DD': true } , holidays: {'YYYY-MM-DD':true} }
+ */
+function engSummary(emp, leaves, ledger, opts) {
+  opts = opts || {};
+  var today = /^\d{4}-\d{2}-\d{2}$/.test(String(opts.today || '')) ? opts.today : engFmtDate(Date.now());
+  var annualDays = Number(opts.annualDays) > 0 ? Number(opts.annualDays) : ENG_DEFAULT_ANNUAL;
+  var hire = String((emp && emp.hireDate) || '');
+  var loginId = String((emp && emp.loginId) || '');
+  var out = {
+    loginId: loginId, name: String((emp && emp.name) || ''), hireDate: hire, firstAnniv: '',
+    annualDays: annualDays, monthlyCap: ENG_MAX_MONTHLY, today: today,
+    monthly: { granted: 0, used: 0, remaining: 0, scheduled: 0, afterScheduled: 0, rounds: [] },
+    annual: { granted: 0, used: 0, remaining: 0, scheduled: 0, afterScheduled: 0, start: '', expiry: '', years: [] },
+    usableNow: 0, usableAfter: 0, usableBucket: '월차', usableLabel: '1년 미만 월차',
+    usableAfterLabel: '', scheduledTotal: 0, settlementDays: 0, expiredDays: 0,
+    horizon: today, projected: 0, nextDue: null, error: ''
+  };
+  if (engParseDate(hire) === null) { out.error = '입사일 없음'; return out; }
+  var a1 = engAnniversary(hire, 1);
+  out.firstAnniv = a1;
+  var holi = opts.holidays || {};
+
+  var myLeaves = [];
+  (leaves || []).forEach(function (l) {
+    if (l && String(l.loginId) === loginId && String(l.status) === '승인') myLeaves.push(l);
+  });
+  var myLedger = [];
+  (ledger || []).forEach(function (x) { if (x && String(x.loginId) === loginId) myLedger.push(x); });
+
+  // --- 부여 이력 ---
+  var monthlyGrants = [];   // { date(적용일), delta }
+  var annualFlags = {};     // n → true (연차부여 이력)
+  var annualAdjust = {};    // n → delta (관리자 조정 등 가산)
+  myLedger.forEach(function (x) {
+    var b = engLedgerBucket(x);
+    if (!b) return;
+    var eff = engLedgerDate(x);
+    var delta = Number(x.delta) || 0;
+    if (b === 'M') {
+      if (eff) monthlyGrants.push({ date: eff, delta: engRound1(delta) });
+    } else {
+      var n = engAnnualYear(hire, eff || today) || 1;
+      if (String(x.kind) === '연차부여' || String(x.kind) === '1주년연차') annualFlags[n] = true;
+      if (String(x.kind) === '관리자조정' || String(x.kind) === '정산조정' || String(x.kind) === '초기지급') {
+        annualAdjust[n] = engRound1((annualAdjust[n] || 0) + delta);
+      }
+    }
+  });
+
+  // --- 사용/예정 ---
+  var usage = [];
+  myLeaves.forEach(function (l) {
+    var days = engTypeDays(l.type, l.days);
+    if (days > 0 && engParseDate(l.date) !== null) usage.push({ date: l.date, days: days, type: l.type });
+  });
+  var scheduled = usage.filter(function (u) { return u.date > today; });
+  var horizon = today;
+  scheduled.forEach(function (u) { if (u.date > horizon) horizon = u.date; });
+  out.horizon = horizon;
+  out.scheduledTotal = engRound1(scheduled.reduce(function (a, u) { return a + u.days; }, 0));
+
+  function monthlyGrantedAt(asOf) {
+    var g = 0;
+    monthlyGrants.forEach(function (x) { if (x.date <= asOf) g += x.delta; });
+    // 예정 반영(개근 가정): 오늘 이후 도래하는 회차는 지급될 것으로 보고 더한다.
+    if (asOf > today) {
+      engRounds(hire).forEach(function (r) {
+        if (r.due <= today || r.due > asOf) return;
+        var recorded = false;
+        monthlyGrants.forEach(function (x) { if (x.date === r.due) recorded = true; });
+        if (!recorded) g += 1;
+      });
+    }
+    return engRound1(g);
+  }
+  function monthlyUsedAt(asOf) {
+    var u = 0;
+    usage.forEach(function (x) { if (x.date < a1 && x.date <= asOf) u += x.days; });
+    return engRound1(u);
+  }
+  function annualUsedAt(asOf, year) {
+    var u = 0;
+    usage.forEach(function (x) {
+      if (x.date < a1 || x.date > asOf) return;
+      if (year && engAnnualYear(hire, x.date) !== year) return;
+      u += x.days;
+    });
+    return engRound1(u);
+  }
+  function annualGranted(year) { return engRound1(annualDays + (annualAdjust[year] || 0)); }
+  function usableAt(asOf) {
+    if (asOf < a1) {
+      return { bucket: '월차', label: '1년 미만 월차', days: engRound1(Math.max(0, monthlyGrantedAt(asOf) - monthlyUsedAt(asOf))) };
+    }
+    var y = engAnnualYear(hire, asOf) || 1;
+    return { bucket: '연차', label: '15일 연차', days: engRound1(Math.max(0, annualGranted(y) - annualUsedAt(asOf, y))) };
+  }
+
+  // --- 현재 값 ---
+  var mg = monthlyGrantedAt(today);
+  var mu = monthlyUsedAt(today);
+  var mSched = engRound1(scheduled.filter(function (u) { return u.date < a1; }).reduce(function (a, u) { return a + u.days; }, 0));
+  out.monthly.granted = mg;
+  out.monthly.used = mu;
+  out.monthly.remaining = engRound1(mg - mu);
+  out.monthly.scheduled = mSched;
+  out.monthly.afterScheduled = (horizon < a1) ? usableAt(horizon).days : out.monthly.remaining;
+
+  var curYear = (today >= a1) ? (engAnnualYear(hire, today) || 1) : 0;
+  var annualSchedAll = engRound1(scheduled.filter(function (u) { return u.date >= a1; }).reduce(function (a, u) { return a + u.days; }, 0));
+  out.annual.scheduled = annualSchedAll;
+  if (curYear) {
+    out.annual.granted = annualGranted(curYear);
+    out.annual.used = annualUsedAt(today, curYear);
+    out.annual.remaining = engRound1(out.annual.granted - out.annual.used);
+    out.annual.start = engAnniversary(hire, curYear);
+    out.annual.expiry = engAddDays(engAnniversary(hire, curYear + 1), -1);
+    var schedCur = engRound1(scheduled.filter(function (u) {
+      return u.date >= a1 && engAnnualYear(hire, u.date) === curYear;
+    }).reduce(function (a, u) { return a + u.days; }, 0));
+    out.annual.afterScheduled = engRound1(out.annual.remaining - schedCur);
+  }
+
+  // 연차 연도 목록(참고·소멸 표시)
+  var maxYear = curYear || 1;
+  while (annualUsedAt(today, maxYear + 1) > 0 || (engAnniversary(hire, maxYear + 1) && engAnniversary(hire, maxYear + 1) <= today)) maxYear++;
+  var expired = 0;
+  for (var y = 1; y <= maxYear; y++) {
+    var ys = engAnniversary(hire, y), ye = engAddDays(engAnniversary(hire, y + 1), -1);
+    var yg = (ys <= today) ? annualGranted(y) : 0;
+    var yu = annualUsedAt(today, y);
+    var yr = engRound1(yg - yu);
+    var active = (today >= ys && today <= ye);
+    if (!active && today > ye && yr > 0) expired += yr;
+    out.annual.years.push({ year: y, start: ys, end: ye, granted: yg, used: yu, remaining: yr, active: active, recorded: !!annualFlags[y] });
+  }
+  if (today < a1) {
+    // 1주년 전: 연차는 아직 없음 (미래 연도만 참고로)
+    out.annual.years = out.annual.years.filter(function (x) { return x.year === 1; });
+  }
+  out.expiredDays = engRound1(expired);
+
+  var now = usableAt(today);
+  out.usableNow = now.days;
+  out.usableBucket = now.bucket;
+  out.usableLabel = now.label;
+  var after = usableAt(horizon);
+  out.usableAfter = after.days;
+  out.usableAfterLabel = after.label;
+  out.settlementDays = (today >= a1) ? out.monthly.remaining : 0;
+
+  // --- 1~11회차 일정/상태 ---
+  var roundsInfo = [];
+  engRounds(hire).forEach(function (r) {
+    var recorded = false, recordDate = '';
+    monthlyGrants.forEach(function (x) { if (x.date === r.due) { recorded = true; recordDate = x.date; } });
+    var st = '', missed = 0;
+    if (recorded) st = '발생';
+    else if (r.due > today) st = '예정';
+    else st = '미지급';
+    var att = opts.attendance || null;
+    if (att && r.start <= today && r.due <= today) {
+      var end = r.end < today ? r.end : today;
+      var d = r.start;
+      var guard = 0;
+      while (d && d <= end && guard < 40) {
+        guard++;
+        if (engIsWeekday(d) && !holi[d]) {
+          if (!att[d]) missed++;
+        }
+        d = engAddDays(d, 1);
+      }
+      if (!recorded && r.due <= today) st = missed ? '결근 ' + missed + '일' : '미지급(개근)';
+    }
+    roundsInfo.push({ round: r.round, start: r.start, end: r.end, due: r.due, status: st, recorded: recorded, missed: missed });
+  });
+  out.monthly.rounds = roundsInfo;
+
+  // --- 다음 발생 예정 ---
+  if (today < a1) {
+    var next = null;
+    roundsInfo.forEach(function (r) { if (!next && r.due > today) next = r; });
+    out.nextDue = next ? { kind: '월차', date: next.due, round: next.round } : { kind: '연차', date: a1, round: 0 };
+  } else {
+    out.nextDue = { kind: '연차', date: engAnniversary(hire, curYear + 1), round: 0 };
   }
   return out;
 }
@@ -646,7 +960,7 @@ function rowToRecord_(row) {
 
 function rowToLeave_(row) {
   var days = toNum(row['일수']);
-  if (!days) days = str(row['종류']) === '월차' ? 1 : 0.5;
+  if (!days) days = engTypeDays(str(row['종류']), 0);
   return {
     id: str(row['신청ID']),
     createdAt: cellStamp_(row['신청시각']),
@@ -711,6 +1025,139 @@ function classifyCheckOut_(hm, leaveType, settings) {
 function overtimeReasonText_(settings) {
   var h = Number(String(settings.workEnd || '18:00').split(':')[0]);
   return h + '시 이후 야근사유를 적어주세요';
+}
+
+// ============================================================================
+// 5-1. 휴가 현황 계산 · 잔여 동기화 (연차 규칙 엔진 연동)
+// ============================================================================
+
+/** 하루 종일 휴가(출근 처리 없이 휴가로 기록)인 종류 */
+function isFullDayLeave_(type) { return type === '월차' || type === '무급'; }
+
+function engOptsFor_(settings, extra) {
+  var holi = {};
+  str(settings.holidays).split(/[,\s]+/).forEach(function (d) { if (d) holi[d] = true; });
+  var o = {
+    annualDays: Number(settings.annualGrantDays) > 0 ? Number(settings.annualGrantDays) : ENG_DEFAULT_ANNUAL,
+    holidays: holi
+  };
+  if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; });
+  return o;
+}
+
+/** 한 번에 읽어 여러 직원을 계산할 때 쓰는 묶음 (출석 = 출근기록 또는 승인 휴가) */
+function leaveCtx_() {
+  var settings = getSettings_();
+  var leaves = readTable_(SHEETS.LEAVE).rows.map(rowToLeave_);
+  var ledger = readTable_(SHEETS.LEDGER).rows.map(rowToLedger_);
+  var att = {};
+  attRowsToMap_(att, readTable_(SHEETS.ATT).rows.map(rowToRecord_));
+  leaves.forEach(function (l) {
+    if (l.status !== '승인' || !l.date) return;
+    if (!att[l.loginId]) att[l.loginId] = {};
+    att[l.loginId][l.date] = true;
+  });
+  return { settings: settings, leaves: leaves, ledger: ledger, att: att, today: dateStr_(new Date()) };
+}
+function attRowsToMap_(into, recs) {
+  recs.forEach(function (r) {
+    if (!r.checkIn || !r.date) return;
+    if (!into[r.loginId]) into[r.loginId] = {};
+    into[r.loginId][r.date] = true;
+  });
+  return into;
+}
+function summaryFor_(emp, ctx) {
+  return engSummary(emp, ctx.leaves, ctx.ledger, engOptsFor_(ctx.settings, {
+    today: ctx.today, attendance: ctx.att[emp.loginId] || {}
+  }));
+}
+/** 잔여월차(캐시)를 오늘 기준 '현재 잔여'로 다시 계산해 시트에 반영 */
+function refreshBalances_(ctx) {
+  ctx = ctx || leaveCtx_();
+  var tEmp = readTable_(SHEETS.EMP);
+  var changed = [];
+  tEmp.rows.forEach(function (row) {
+    var emp = rowToEmp_(row);
+    var s = summaryFor_(emp, ctx);
+    if (s.error) return;
+    var cur = round1(toNum(row['잔여월차']));
+    if (cur !== s.usableNow) {
+      row['잔여월차'] = s.usableNow;
+      updateRow_(tEmp.sheet, row['_row'], row);
+      changed.push(emp.loginId);
+    }
+  });
+  return changed;
+}
+/** 특정 사용일 기준으로 그 휴가가 차감될 곳의 잔여 (1주년 전 → 월차 / 이후 → 연차) */
+function availableForDate_(emp, ctx, date) {
+  var s = engSummary(emp, ctx.leaves, ctx.ledger, engOptsFor_(ctx.settings, { today: date }));
+  return { days: s.usableNow, bucket: s.usableBucket, label: s.usableLabel };
+}
+/** 회차 기간 중 출근·승인휴가가 없는 평일(결근) 목록 */
+function missedWeekdays_(loginId, start, end, ctx, holi, today) {
+  var att = ctx.att[loginId] || {};
+  var out = [];
+  var d = start, last = end < today ? end : today, guard = 0;
+  while (d && d <= last && guard < 45) {
+    guard++;
+    if (engIsWeekday(d) && !holi[d] && !att[d]) out.push(d);
+    d = engAddDays(d, 1);
+  }
+  return out;
+}
+
+/** 1주년정산 시트가 없으면 만들어 준다 (기존 시트를 쓰던 경우 대비) */
+function ensureAnnivSheet_() {
+  try {
+    return getSheet_(SHEETS.ANNIV);
+  } catch (e) {
+    var sh = getSS_().insertSheet(SHEETS.ANNIV);
+    sh.getRange(1, 1, 1, HEADERS.ANNIV.length).setValues([HEADERS.ANNIV]);
+    sh.setFrozenRows(1);
+    return sh;
+  }
+}
+/** 1주년 정산 관리 표 (계산값 + 저장된 상태) */
+function anniversaryRows_(ctx) {
+  ctx = ctx || leaveCtx_();
+  var stored = {};
+  ensureAnnivSheet_();
+  try {
+    readTable_(SHEETS.ANNIV).rows.forEach(function (r) {
+      stored[str(r['사번'])] = { status: str(r['정산상태']), note: str(r['비고']), at: str(r['수정시각']), by: str(r['수정자']) };
+    });
+  } catch (e) { /* 시트가 아직 없으면 무시 */ }
+  var emps = readTable_(SHEETS.EMP).rows.map(rowToEmp_)
+    .filter(function (e) { return e.role !== 'admin' && e.status !== '비활성' && e.status !== '퇴사' && isValidDate_(e.hireDate); });
+  return emps.map(function (emp) {
+    var s = summaryFor_(emp, ctx);
+    var usedBefore = round1(s.monthly.used + s.monthly.scheduled);
+    // 최대 발생 11회 × 회차 지급일수 기준으로 정산 대상 계산
+    var cap = ENG_MAX_MONTHLY * (Number(ctx.settings.monthlyGrantDays) > 0 ? Number(ctx.settings.monthlyGrantDays) : 1);
+    var target = round1(Math.max(0, cap - usedBefore));
+    var st = stored[emp.loginId] || {};
+    var status = st.status || (emp.hireDate && engAnniversary(emp.hireDate, 1) > ctx.today ? '1주년 이후 확인' : (target > 0 ? '확인 필요' : '없음'));
+    if (ANNIV_STATUSES.indexOf(status) < 0) status = '확인 필요';
+    return {
+      loginId: emp.loginId, name: emp.name, dept: emp.dept, hireDate: emp.hireDate,
+      anniversary: s.firstAnniv, cap: cap, granted: s.monthly.granted,
+      usedBefore: usedBefore, target: target, status: status, statusNote: st.note || '',
+      expiry: engAddDays(engAnniversary(emp.hireDate, 2), -1),
+      settlementDone: status === '정산 완료', updatedAt: st.at || '', updatedBy: st.by || ''
+    };
+  });
+}
+/** 승인 휴가에 실제 사용/예정 구분을 붙임 */
+function withPhase_(l, today) {
+  var status = l.status;
+  var phase = '';
+  if (status === '승인') phase = (l.date && l.date > today) ? '예정' : '실제 사용';
+  return {
+    id: l.id, createdAt: l.createdAt, loginId: l.loginId, name: l.name, type: l.type, days: l.days,
+    date: l.date, reason: l.reason, status: status, phase: phase, by: l.by, decidedAt: l.decidedAt, rejectReason: l.rejectReason
+  };
 }
 
 // ============================================================================
@@ -800,19 +1247,25 @@ function buildState_(emp) {
     .sort(function (a, b) { return (b.createdAt || '').localeCompare(a.createdAt || ''); });
   var todayLeave = getMyLeaveToday_(myLeaves, today, emp.loginId);
 
-  var ledger = readTable_(SHEETS.LEDGER).rows.map(rowToLedger_)
-    .filter(function (x) { return x.loginId === emp.loginId; })
+  var allLedger = readTable_(SHEETS.LEDGER).rows.map(rowToLedger_);
+  var ledger = allLedger.filter(function (x) { return x.loginId === emp.loginId; })
     .sort(function (a, b) { return (b.createdAt || '').localeCompare(a.createdAt || ''); })
     .slice(0, 20);
 
+  // 휴가 현황(1년 미만 월차 / 15일 연차 분리)
+  var attMap = attRowsToMap_({}, myRecs);
+  myLeaves.forEach(function (l) { if (l.status === '승인' && l.date) attMap[l.date] = true; });
+  var summary = engSummary(emp, allLeaves, allLedger, engOptsFor_(settings, { today: today, attendance: attMap }));
+
   return {
-    me: publicEmp_(emp),
+    me: (function () { var p = publicEmp_(emp); p.leaveBalance = summary.usableNow; return p; })(),
     settings: settings,
     serverTime: Date.now(),
-    today: { date: today, record: todayRecord, leave: todayLeave },
+    today: { date: today, record: todayRecord, leave: todayLeave ? withPhase_(todayLeave, today) : null },
     monthRecords: monthRecords,
-    leaves: myLeaves,
-    ledger: ledger
+    leaves: myLeaves.map(function (l) { return withPhase_(l, today); }),
+    ledger: ledger,
+    leaveSummary: summary
   };
 }
 
@@ -831,8 +1284,8 @@ function doCheckIn_(emp, req) {
 
     var leaves = readTable_(SHEETS.LEAVE).rows.map(rowToLeave_);
     var leave = getMyLeaveToday_(leaves, date, emp.loginId);
-    if (leave && leave.type === '월차') {
-      throw apiError_('오늘은 월차 승인일입니다. 출근 처리 없이 휴가로 기록됩니다.', 'ON_LEAVE');
+    if (leave && isFullDayLeave_(leave.type)) {
+      throw apiError_('오늘은 ' + leave.type + ' 승인일입니다. 출근 처리 없이 휴가로 기록됩니다.', 'ON_LEAVE');
     }
     var leaveType = leave ? leave.type : '';
     var status = classifyCheckIn_(hm, leaveType, settings);
@@ -887,7 +1340,7 @@ function doCheckOut_(emp, req) {
 
     var leaves = readTable_(SHEETS.LEAVE).rows.map(rowToLeave_);
     var leave = getMyLeaveToday_(leaves, date, emp.loginId);
-    if (leave && leave.type === '월차') throw apiError_('오늘은 월차 승인일입니다.', 'ON_LEAVE');
+    if (leave && isFullDayLeave_(leave.type)) throw apiError_('오늘은 ' + leave.type + ' 승인일입니다.', 'ON_LEAVE');
     var leaveType = leave ? leave.type : '';
 
     var status = classifyCheckOut_(hm, leaveType, settings);
@@ -935,7 +1388,8 @@ function doApplyLeave_(emp, req) {
     var reason = str(req.reason);
     if (!reason) throw apiError_('휴가 사유를 입력해 주세요.', 'BAD_REQUEST');
     if (reason.length > 200) throw apiError_('사유는 200자 이내로 입력해 주세요.', 'BAD_REQUEST');
-    var days = type === '월차' ? 1 : 0.5;
+    var days = engTypeDays(type, 0);
+    if (days <= 0 && type !== '무급') throw apiError_('휴가 종류가 올바르지 않습니다.', 'BAD_REQUEST');
     var now = new Date();
     var today = dateStr_(now);
     if (date < today) throw apiError_('지난 날짜는 신청할 수 없습니다.', 'BAD_REQUEST');
@@ -954,10 +1408,13 @@ function doApplyLeave_(emp, req) {
         throw apiError_('이미 퇴근 완료된 날짜에는 휴가를 신청할 수 없습니다.', 'BAD_REQUEST');
       }
     }
-    // 잔여 확인 (승인 시 재확인)
+    // 잔여 확인 (사용일 기준으로 차감될 곳 — 1주년 전이면 1년 미만 월차, 1주년 이후면 15일 연차)
     var fresh = currentEmp_(emp.loginId);
-    if (fresh.leaveBalance < days) {
-      throw apiError_('잔여 월차가 부족합니다. (잔여 ' + fresh.leaveBalance + '일 / 필요 ' + days + '일)', 'INSUFFICIENT_BALANCE');
+    if (!fresh) throw apiError_('계정을 찾을 수 없습니다.', 'UNAUTHORIZED');
+    var ctx = leaveCtx_();
+    var av = availableForDate_(fresh, ctx, date);
+    if (days > 0 && av.days < days) {
+      throw apiError_(av.label + ' 잔여가 부족합니다. (잔여 ' + av.days + '일 / 필요 ' + days + '일)', 'INSUFFICIENT_BALANCE');
     }
 
     var stamp = stampStr_(now);
@@ -967,8 +1424,11 @@ function doApplyLeave_(emp, req) {
       '종류': type, '일수': days, '사용일': date, '사유': reason,
       '상태': '대기', '처리자': '', '처리시각': '', '반려사유': ''
     });
+    var noticeText = (days > 0)
+      ? (type + ' 신청을 접수했습니다. 승인되면 ' + av.label + '에서 ' + days + '일 차감됩니다.')
+      : (type + ' 신청을 접수했습니다. 승인되어도 잔여 일수는 차감되지 않습니다.');
     return {
-      notice: { kind: 'ok', text: type + ' 신청을 접수했습니다. 관리자 승인 후 잔여 월차에서 ' + days + '일 차감됩니다.' },
+      notice: { kind: 'ok', text: noticeText },
       state: buildStateFresh_(emp)
     };
   });
@@ -1054,6 +1514,7 @@ function adminDashboard_(req) {
   var emps = readTable_(SHEETS.EMP).rows.map(rowToEmp_).filter(function (e) { return e.status !== '비활성' && e.status !== '퇴사'; });
   var att = readTable_(SHEETS.ATT).rows.map(rowToRecord_).filter(function (r) { return r.date === date; });
   var leaves = readTable_(SHEETS.LEAVE).rows.map(rowToLeave_).filter(function (l) { return l.date === date && l.status === '승인'; });
+  var ctx = leaveCtx_();
 
   var list = emps.map(function (emp) {
     var rec = null, leave = null;
@@ -1061,7 +1522,7 @@ function adminDashboard_(req) {
     leaves.forEach(function (l) { if (l.loginId === emp.loginId) leave = l; });
     var leaveType = leave ? leave.type : '';
     var state = '미출근';
-    if (leaveType === '월차') state = '월차';
+    if (isFullDayLeave_(leaveType)) state = leaveType;
     else if (rec && rec.checkIn) state = rec.checkOut ? '퇴근완료' : '근무중';
     else if (leaveType) state = leaveType; // 오전반차 · 오후반차 (아직 출근 전)
     var tags = [];
@@ -1072,7 +1533,7 @@ function adminDashboard_(req) {
     }
     return {
       loginId: emp.loginId, name: emp.name, dept: emp.dept, role: emp.role, status: emp.status,
-      leaveBalance: emp.leaveBalance, date: date, state: state,
+      leaveBalance: summaryFor_(emp, ctx).usableNow, date: date, state: state,
       leaveType: leaveType, leaveReason: leave ? leave.reason : '', leaveDays: leave ? leave.days : 0,
       checkIn: rec ? rec.checkIn : '', checkInStatus: rec ? rec.checkInStatus : '', checkInReason: rec ? rec.checkInReason : '',
       checkOut: rec ? rec.checkOut : '', checkOutStatus: rec ? rec.checkOutStatus : '', checkOutReason: rec ? rec.checkOutReason : '',
@@ -1152,12 +1613,13 @@ function adminMonthly_(req) {
 
   // 직원별 집계
   var summary = [];
+  var lctx = leaveCtx_();
   empOptions.forEach(function (e) {
     if (filterId && e.loginId !== filterId) return;
     var emp = null;
     emps.forEach(function (x) { if (x.loginId === e.loginId) emp = x; });
-    var s = { loginId: e.loginId, name: e.name, dept: e.dept, status: emp ? emp.status : '', leaveBalance: emp ? emp.leaveBalance : 0,
-      attendDays: 0, late: 0, early: 0, overtime: 0, fullLeaveDays: 0, halfLeaveDays: 0 };
+    var s = { loginId: e.loginId, name: e.name, dept: e.dept, status: emp ? emp.status : '', leaveBalance: emp ? summaryFor_(emp, lctx).usableNow : 0,
+      attendDays: 0, late: 0, early: 0, overtime: 0, fullLeaveDays: 0, halfLeaveDays: 0, unpaidDays: 0 };
     var dates = {};
     rows.forEach(function (r) {
       if (r.loginId !== e.loginId) return;
@@ -1169,33 +1631,54 @@ function adminMonthly_(req) {
     leaves.forEach(function (l) {
       if (l.loginId !== e.loginId) return;
       if (l.type === '월차') s.fullLeaveDays = round1(s.fullLeaveDays + l.days);
+      else if (l.type === '무급') s.unpaidDays = round1(s.unpaidDays + l.days);
       else s.halfLeaveDays = round1(s.halfLeaveDays + l.days);
     });
-    if (s.attendDays || s.fullLeaveDays || s.halfLeaveDays || (emp && emp.status !== '비활성' && emp.status !== '퇴사')) summary.push(s);
+    if (s.attendDays || s.fullLeaveDays || s.halfLeaveDays || s.unpaidDays || (emp && emp.status !== '비활성' && emp.status !== '퇴사')) summary.push(s);
   });
 
   return { month: month, filterId: filterId, employees: empOptions, rows: rows, summary: summary, settings: settings };
 }
 
 function adminLeaves_(req) {
-  var all = readTable_(SHEETS.LEAVE).rows.map(rowToLeave_);
+  var ctx = leaveCtx_();
+  var today = ctx.today;
+  var all = ctx.leaves;
   var pending = all.filter(function (l) { return l.status === '대기'; })
     .sort(function (a, b) { return (a.createdAt || '').localeCompare(b.createdAt || ''); });
   var history = all.filter(function (l) { return l.status !== '대기'; })
     .sort(function (a, b) { return (b.decidedAt || b.createdAt || '').localeCompare(a.decidedAt || a.createdAt || ''); })
     .slice(0, 100);
   var emps = readTable_(SHEETS.EMP).rows.map(rowToEmp_);
-  var balances = emps.filter(function (e) { return e.status !== '비활성' && e.status !== '퇴사'; })
-    .map(function (e) { return { loginId: e.loginId, name: e.name, dept: e.dept, role: e.role, leaveBalance: e.leaveBalance, status: e.status }; });
-  var ledger = readTable_(SHEETS.LEDGER).rows.map(rowToLedger_)
+  var active = emps.filter(function (e) { return e.status !== '비활성' && e.status !== '퇴사'; });
+  var balances = active.map(function (e) {
+    var s = summaryFor_(e, ctx);
+    return {
+      loginId: e.loginId, name: e.name, dept: e.dept, role: e.role, leaveBalance: s.usableNow, status: e.status,
+      hireDate: e.hireDate, firstAnniv: s.firstAnniv, usableBucket: s.usableBucket, usableLabel: s.usableLabel,
+      monthly: s.monthly, annual: s.annual, settlementDays: s.settlementDays,
+      usableNow: s.usableNow, usableAfter: s.usableAfter, scheduledTotal: s.scheduledTotal,
+      nextDue: s.nextDue, expiredDays: s.expiredDays, error: s.error
+    };
+  });
+  var ledger = ctx.ledger
     .sort(function (a, b) { return (b.createdAt || '').localeCompare(a.createdAt || ''); })
     .slice(0, 100);
-  var now = new Date();
   return {
-    pending: pending, history: history, balances: balances, ledger: ledger,
-    settings: getSettings_(),
-    prevMonth: prevMonth_(monthStr_(now)),
-    currentMonth: monthStr_(now)
+    pending: pending.map(function (l) { return withPhase_(l, today); }),
+    history: history.map(function (l) { return withPhase_(l, today); }),
+    balances: balances,
+    anniversaries: anniversaryRows_(ctx),
+    plans: active.filter(function (e) { return e.role !== 'admin' && !summaryFor_(e, ctx).error; }).map(function (e) {
+      var s = summaryFor_(e, ctx);
+      return { loginId: e.loginId, name: e.name, hireDate: e.hireDate, firstAnniv: s.firstAnniv, rounds: s.monthly.rounds };
+    }),
+    ledger: ledger,
+    settings: ctx.settings,
+    today: today,
+    annivStatuses: ANNIV_STATUSES,
+    prevMonth: prevMonth_(monthStr_(new Date())),
+    currentMonth: monthStr_(new Date())
   };
 }
 
@@ -1214,7 +1697,7 @@ function adminLeaveDecision_(actor, req) {
 
     var stamp = stampStr_(new Date());
     var type = str(lrow['종류']);
-    var days = toNum(lrow['일수']) || (type === '월차' ? 1 : 0.5);
+    var days = toNum(lrow['일수']) || engTypeDays(type, 0);
     var leaveId = str(lrow['신청ID']);
     var empId = str(lrow['사번']);
     var empName = str(lrow['이름']);
@@ -1230,33 +1713,43 @@ function adminLeaveDecision_(actor, req) {
       return { notice: { kind: 'ok', text: empName + '님의 ' + type + ' 신청을 반려했습니다.' } };
     }
 
-    // 승인: 잔여 차감 + 이력 기록
+    // 승인: 사용일 기준 bucket 잔여 확인 → 이력 기록 → 잔여 재계산
     var tEmp = readTable_(SHEETS.EMP);
     var erow = findEmpRow_(tEmp, empId);
     if (!erow) throw apiError_('직원 계정을 찾을 수 없습니다: ' + empId, 'NOT_FOUND');
-    var bal = round1(toNum(erow['잔여월차']));
-    if (bal < days) {
-      throw apiError_(empName + '님의 잔여 월차가 부족합니다. (잔여 ' + bal + '일 / 필요 ' + days + '일) — [직원별 잔여 월차]에서 먼저 조정해 주세요.', 'INSUFFICIENT_BALANCE');
+    var ctx0 = leaveCtx_();
+    var empObj = rowToEmp_(erow);
+    var av = availableForDate_(empObj, ctx0, useDate);
+    if (days > 0 && av.days < days) {
+      throw apiError_(empName + '님의 ' + av.label + ' 잔여가 부족합니다. (잔여 ' + av.days + '일 / 필요 ' + days + '일) — [관리자 조정]으로 먼저 맞춰 주세요.', 'INSUFFICIENT_BALANCE');
     }
-    var newBal = round1(bal - days);
-    erow['잔여월차'] = newBal;
-    updateRow_(tEmp.sheet, erow['_row'], erow);
 
     lrow['상태'] = '승인';
     lrow['처리자'] = actor.name;
     lrow['처리시각'] = stamp;
     updateRow_(tLeave.sheet, lrow['_row'], lrow);
 
-    appendRow_(getSheet_(SHEETS.LEDGER), {
-      '이력ID': 'U-' + leaveId,
-      '일자': stamp.slice(0, 10),
-      '사번': empId, '이름': empName,
-      '구분': '휴가사용', '변동일수': -days,
-      '적용월/사용일': useDate,
-      '사유/참조': type + ' 승인 · ' + leaveReason,
-      '처리자': actor.name, '등록시각': stamp
-    });
-    return { notice: { kind: 'ok', text: empName + '님의 ' + type + ' 신청을 승인했습니다. (잔여 ' + newBal + '일)' } };
+    if (days > 0) {
+      appendRow_(getSheet_(SHEETS.LEDGER), {
+        '이력ID': 'U-' + leaveId,
+        '일자': stamp.slice(0, 10),
+        '사번': empId, '이름': empName,
+        '구분': '휴가사용', '변동일수': -days,
+        '적용월/사용일': useDate,
+        '사유/참조': type + ' 승인 · ' + leaveReason,
+        '처리자': actor.name, '등록시각': stamp
+      });
+    }
+    var ctx1 = leaveCtx_();
+    refreshBalances_(ctx1);
+    var after = engSummary(empObj, ctx1.leaves, ctx1.ledger, engOptsFor_(ctx1.settings, { today: ctx1.today }));
+    return {
+      notice: {
+        kind: 'ok',
+        text: empName + '님의 ' + type + ' 신청을 승인했습니다.' +
+          (days > 0 ? ' (' + after.usableLabel + ' 현재 잔여 ' + after.usableNow + '일 / 예정 반영 후 ' + after.usableAfter + '일)' : ' (무급 — 잔여 차감 없음)')
+      }
+    };
   });
 }
 
@@ -1265,6 +1758,7 @@ function adminAdjustLeave_(actor, req) {
     var loginId = str(req.loginId);
     var delta = Number(req.delta);
     var reason = str(req.reason);
+    var bucket = str(req.bucket) === '연차' ? '연차' : '월차';
     if (!loginId) throw apiError_('직원을 선택해 주세요.', 'BAD_REQUEST');
     if (!isFinite(delta) || delta === 0) throw apiError_('조정 일수를 입력해 주세요. (예: +1, -0.5)', 'BAD_REQUEST');
     if (Math.abs(delta * 2 - Math.round(delta * 2)) > 1e-9) throw apiError_('조정 일수는 0.5일 단위로 입력해 주세요.', 'BAD_REQUEST');
@@ -1275,11 +1769,12 @@ function adminAdjustLeave_(actor, req) {
     var erow = findEmpRow_(tEmp, loginId);
     if (!erow) throw apiError_('직원 계정을 찾을 수 없습니다.', 'NOT_FOUND');
     var name = str(erow['이름']);
-    var bal = round1(toNum(erow['잔여월차']));
-    var newBal = round1(bal + delta);
-    if (newBal < 0) throw apiError_('조정 후 잔여 월차가 0일 미만이 될 수 없습니다. (현재 ' + bal + '일)', 'BAD_REQUEST');
-    erow['잔여월차'] = newBal;
-    updateRow_(tEmp.sheet, erow['_row'], erow);
+    var ctx0 = leaveCtx_();
+    var before = engSummary(rowToEmp_(erow), ctx0.leaves, ctx0.ledger, engOptsFor_(ctx0.settings, { today: ctx0.today }));
+    var beforeDays = bucket === '연차' ? before.annual.remaining : before.monthly.remaining;
+    if (beforeDays + delta < 0) {
+      throw apiError_('조정 후 ' + bucket + ' 잔여가 0일 미만이 될 수 없습니다. (현재 ' + beforeDays + '일)', 'BAD_REQUEST');
+    }
 
     var stamp = stampStr_(new Date());
     appendRow_(getSheet_(SHEETS.LEDGER), {
@@ -1287,113 +1782,217 @@ function adminAdjustLeave_(actor, req) {
       '일자': stamp.slice(0, 10),
       '사번': str(erow['사번']), '이름': name,
       '구분': '관리자조정', '변동일수': round1(delta),
-      '적용월/사용일': '-',
-      '사유/참조': reason,
+      '적용월/사용일': bucket === '연차' ? stamp.slice(0, 10) : '-',
+      '사유/참조': '[' + bucket + '] ' + reason,
       '처리자': actor.name, '등록시각': stamp
     });
-    return { notice: { kind: 'ok', text: name + '님의 잔여 월차를 ' + (delta > 0 ? '+' : '') + delta + '일 조정했습니다. (' + bal + '일 → ' + newBal + '일)' } };
-  });
-}
-
-/** 전월 개근 정산 공통 로직 */
-function runMonthlyGrant_(month, actorName) {
-  return withLock_(function () {
-    if (!isValidMonth_(month)) throw apiError_('대상 월 형식이 올바르지 않습니다. (YYYY-MM)', 'BAD_REQUEST');
-    var now = new Date();
-    var curMonth = monthStr_(now);
-    if (month >= curMonth) {
-      throw apiError_('아직 끝나지 않은 달은 개근 정산할 수 없습니다. 지난달(전월 1일~말일)을 대상으로 합니다. (대상 ' + month + ')', 'BAD_REQUEST');
-    }
-    var settings = getSettings_();
-    var grantDays = Number(settings.monthlyGrantDays) > 0 ? Number(settings.monthlyGrantDays) : 1;
-    var holidaySet = {};
-    str(settings.holidays).split(/[,\s]+/).forEach(function (d) { if (d) holidaySet[d] = true; });
-
-    var emps = readTable_(SHEETS.EMP).rows.map(rowToEmp_).filter(function (e) { return e.status !== '비활성' && e.status !== '퇴사'; });
-    var attDates = {};
-    readTable_(SHEETS.ATT).rows.map(rowToRecord_).forEach(function (r) {
-      if (r.date.slice(0, 7) === month && r.checkIn) attDates[r.loginId + '|' + r.date] = true;
-    });
-    var leaveDates = {};
-    readTable_(SHEETS.LEAVE).rows.map(rowToLeave_).forEach(function (l) {
-      if (l.date.slice(0, 7) === month && l.status === '승인') leaveDates[l.loginId + '|' + l.date] = true;
-    });
-    var ledgerT = readTable_(SHEETS.LEDGER);
-    var already = {};
-    ledgerT.rows.map(rowToLedger_).forEach(function (x) {
-      if (x.kind === '개근월차' && x.applyMonth === month) already[x.loginId] = true;
-    });
-
-    var allDates = monthDates_(month);
-    var tEmp = readTable_(SHEETS.EMP);
-    var empRows = tEmp.rows;
-    var granted = [], skipped = [];
-    var stamp = stampStr_(now);
-
-    emps.forEach(function (emp) {
-      var hire = emp.hireDate && isValidDate_(emp.hireDate) ? emp.hireDate : '';
-      var scheduled = allDates.filter(function (d) {
-        if (d.dow === 0 || d.dow === 6) return false;      // 주말 제외
-        if (holidaySet[d.date]) return false;               // 공휴일·휴무일 제외
-        if (hire && d.date < hire) return false;            // 입사 전 제외
-        return true;
-      });
-      if (!scheduled.length) { skipped.push({ loginId: emp.loginId, name: emp.name, reason: '대상 근무일 없음 (입사 전이거나 전월 휴무)' }); return; }
-      if (already[emp.loginId]) { skipped.push({ loginId: emp.loginId, name: emp.name, reason: '이미 지급 완료 (' + month + ')' }); return; }
-      var missed = [];
-      scheduled.forEach(function (d) {
-        var k = emp.loginId + '|' + d.date;
-        if (!attDates[k] && !leaveDates[k]) missed.push(d.date);
-      });
-      if (missed.length) {
-        var sample = missed.slice(0, 4).map(function (x) { return x.slice(5); }).join(', ');
-        skipped.push({ loginId: emp.loginId, name: emp.name, reason: '결근 ' + missed.length + '일 (' + sample + (missed.length > 4 ? ' 외' : '') + ')' });
-        return;
-      }
-      // 지급
-      var ridx = findEmpRowIndex_(tEmp, emp.loginId);
-      if (ridx < 0) { skipped.push({ loginId: emp.loginId, name: emp.name, reason: '직원 행을 찾을 수 없음' }); return; }
-      var row = empRows[ridx];
-      var bal = round1(toNum(row['잔여월차']));
-      var newBal = round1(bal + grantDays);
-      row['잔여월차'] = newBal;
-      updateRow_(tEmp.sheet, row['_row'], row);
-
-      appendRow_(getSheet_(SHEETS.LEDGER), {
-        '이력ID': 'G-' + month + '-' + emp.loginId,
-        '일자': stamp.slice(0, 10),
-        '사번': emp.loginId, '이름': emp.name,
-        '구분': '개근월차', '변동일수': grantDays,
-        '적용월/사용일': month,
-        '사유/참조': month + ' 개근 (근무일 ' + scheduled.length + '일 출근·휴가)',
-        '처리자': actorName, '등록시각': stamp
-      });
-      granted.push({ loginId: emp.loginId, name: emp.name, days: grantDays, balance: newBal });
-    });
-
+    var ctx1 = leaveCtx_();
+    refreshBalances_(ctx1);
+    var after = engSummary(rowToEmp_(erow), ctx1.leaves, ctx1.ledger, engOptsFor_(ctx1.settings, { today: ctx1.today }));
+    var afterDays = bucket === '연차' ? after.annual.remaining : after.monthly.remaining;
     return {
-      month: month, grantDays: grantDays, granted: granted, skipped: skipped,
-      notice: { kind: 'ok', text: month + ' 개근 정산: ' + granted.length + '명 지급(+' + grantDays + '일) · ' + skipped.length + '명 제외' }
+      notice: {
+        kind: 'ok',
+        text: name + '님의 ' + bucket + '를 ' + (delta > 0 ? '+' : '') + delta + '일 조정했습니다. (' + beforeDays + '일 → ' + afterDays + '일 · 현재 잔여 ' + after.usableNow + '일)'
+      }
     };
   });
 }
 
+/**
+ * 개근·1주년 정산 공통 로직 (지정한 날짜 기준)
+ *  · 각 직원의 입사일 응당일 회차(1~11회) 중 아직 이력이 없는 회차를 확인해
+ *    해당 1개월 기간에 결근(미출근 평일 중 휴가 없음)이 없으면 월차를 부여합니다.
+ *  · 1주년(이후 매년) 도래 시 연차 15일을 부여하고 이력에 남깁니다.
+ */
+function runGrantCycle_(actorName) {
+  return withLock_(function () {
+    var ctx = leaveCtx_();
+    var settings = ctx.settings;
+    var today = ctx.today;
+    var annualDays = Number(settings.annualGrantDays) > 0 ? Number(settings.annualGrantDays) : ENG_DEFAULT_ANNUAL;
+    var grantDays = Number(settings.monthlyGrantDays) > 0 ? Number(settings.monthlyGrantDays) : 1;
+    var holi = engOptsFor_(settings).holidays;
+    var stamp = stampStr_(new Date());
+
+    var ledgerT = readTable_(SHEETS.LEDGER);
+    var existing = {};
+    ledgerT.rows.map(rowToLedger_).forEach(function (x) { existing[x.id] = true; });
+
+    var emps = readTable_(SHEETS.EMP).rows.map(rowToEmp_)
+      .filter(function (e) { return e.status !== '비활성' && e.status !== '퇴사'; });
+    var granted = [], anniversary = [], skipped = [];
+
+    emps.forEach(function (emp) {
+      if (!isValidDate_(emp.hireDate)) {
+        skipped.push({ loginId: emp.loginId, name: emp.name, reason: '입사일 없음' });
+        return;
+      }
+      // 1) 1년 미만 월차 회차
+      engRounds(emp.hireDate).forEach(function (r) {
+        if (r.due > today) return;
+        var gid = 'G-' + emp.loginId + '-M' + r.round;
+        if (existing[gid]) return;
+        var missed = missedWeekdays_(emp.loginId, r.start, r.end, ctx, holi, today);
+        if (missed.length) {
+          var sample = missed.slice(0, 3).map(function (d) { return d.slice(5); }).join(', ');
+          skipped.push({
+            loginId: emp.loginId, name: emp.name,
+            reason: r.round + '회차(' + r.start + '~' + r.end + ') 결근 ' + missed.length + '일 (' + sample + (missed.length > 3 ? ' 외' : '') + ')'
+          });
+          return;
+        }
+        appendRow_(ledgerT.sheet, {
+          '이력ID': gid, '일자': r.due, '사번': emp.loginId, '이름': emp.name,
+          '구분': '개근월차', '변동일수': grantDays,
+          '적용월/사용일': r.due,
+          '사유/참조': r.round + '회차(' + r.start + '~' + r.end + ') 개근',
+          '처리자': actorName, '등록시각': stamp
+        });
+        existing[gid] = true;
+        granted.push({ loginId: emp.loginId, name: emp.name, kind: '월차', round: r.round, due: r.due, days: grantDays });
+      });
+
+      // 2) 1주년(이후 매년) 연차
+      for (var n = 1; n <= 60; n++) {
+        var ann = engAnniversary(emp.hireDate, n);
+        if (!ann || ann > today) break;
+        var aid = 'A-' + emp.loginId + '-Y' + n;
+        if (existing[aid]) continue;
+        var expiry = engAddDays(engAnniversary(emp.hireDate, n + 1), -1);
+        appendRow_(ledgerT.sheet, {
+          '이력ID': aid, '일자': ann, '사번': emp.loginId, '이름': emp.name,
+          '구분': '연차부여', '변동일수': annualDays,
+          '적용월/사용일': ann,
+          '사유/참조': (n === 1 ? '1주년' : n + '주년') + ' 연차 ' + annualDays + '일 (사용기한 ' + expiry + ')',
+          '처리자': actorName, '등록시각': stamp
+        });
+        existing[aid] = true;
+        anniversary.push({ loginId: emp.loginId, name: emp.name, year: n, date: ann, days: annualDays, expiry: expiry });
+      }
+    });
+
+    var ctx2 = leaveCtx_();
+    var changed = refreshBalances_(ctx2);
+    return {
+      asOf: today, grantDays: grantDays, annualDays: annualDays,
+      granted: granted, anniversary: anniversary, skipped: skipped, changed: changed,
+      notice: {
+        kind: 'ok',
+        text: today + ' 기준 정산 — 월차 ' + granted.length + '건, 연차 발생 ' + anniversary.length + '건, 제외 ' + skipped.length + '명'
+      }
+    };
+  });
+}
+
+/** 관리자 화면 [개근·연차 정산 실행] / 기존 adminGrantMonthly 호환 */
 function adminGrantMonthly_(actor, req) {
-  var month = str(req.month);
-  if (!month) month = prevMonth_(monthStr_(new Date()));
-  if (!isValidMonth_(month)) throw apiError_('대상 월 형식이 올바르지 않습니다. (YYYY-MM)', 'BAD_REQUEST');
-  return runMonthlyGrant_(month, actor.name + '(수동)');
+  return runGrantCycle_(actor.name + '(수동)');
+}
+
+/** 관리자 직접 등록 (과거·예정 휴가 내역) */
+function adminAddLeave_(actor, req) {
+  return withLock_(function () {
+    var loginId = str(req.loginId).toLowerCase();
+    var type = str(req.type);
+    if (!loginId) throw apiError_('직원을 선택해 주세요.', 'BAD_REQUEST');
+    if (LEAVE_TYPES.indexOf(type) < 0) throw apiError_('휴가 종류가 올바르지 않습니다.', 'BAD_REQUEST');
+    var date = cellDate_(req.date);
+    if (!isValidDate_(date)) throw apiError_('사용일을 올바르게 입력해 주세요.', 'BAD_REQUEST');
+    var reason = str(req.reason) || '관리자 등록';
+    if (reason.length > 200) throw apiError_('사유는 200자 이내로 입력해 주세요.', 'BAD_REQUEST');
+    var days = engTypeDays(type, req.days);
+    var status = str(req.status) === '대기' ? '대기' : '승인';
+
+    var tEmp = readTable_(SHEETS.EMP);
+    var erow = findEmpRow_(tEmp, loginId);
+    if (!erow) throw apiError_('직원 계정을 찾을 수 없습니다.', 'NOT_FOUND');
+    var emp = rowToEmp_(erow);
+
+    var ctx0 = leaveCtx_();
+    for (var i = 0; i < ctx0.leaves.length; i++) {
+      var l = ctx0.leaves[i];
+      if (l.loginId === emp.loginId && l.date === date && (l.status === '대기' || l.status === '승인')) {
+        throw apiError_('해당 날짜에 이미 신청 또는 승인된 휴가가 있습니다. (' + l.type + ', ' + l.status + ')', 'DUPLICATE');
+      }
+    }
+    if (status === '승인' && days > 0 && date >= ctx0.today) {
+      var av = availableForDate_(emp, ctx0, date);
+      if (av.days < days) throw apiError_(emp.name + '님의 ' + av.label + ' 잔여가 부족합니다. (잔여 ' + av.days + '일 / 필요 ' + days + '일)', 'INSUFFICIENT_BALANCE');
+    }
+
+    var now = new Date();
+    var stamp = stampStr_(now);
+    var id = 'A' + Utilities.formatDate(now, TZ, 'yyyyMMddHHmmss') + Math.floor(Math.random() * 900 + 100);
+    appendRow_(getSheet_(SHEETS.LEAVE), {
+      '신청ID': id, '신청시각': stamp, '사번': emp.loginId, '이름': emp.name,
+      '종류': type, '일수': days, '사용일': date, '사유': reason,
+      '상태': status, '처리자': status === '승인' ? actor.name + '(직접등록)' : '', '처리시각': status === '승인' ? stamp : '', '반려사유': ''
+    });
+    if (status === '승인' && days > 0) {
+      appendRow_(getSheet_(SHEETS.LEDGER), {
+        '이력ID': 'U-' + id, '일자': stamp.slice(0, 10), '사번': emp.loginId, '이름': emp.name,
+        '구분': '휴가사용', '변동일수': -days, '적용월/사용일': date,
+        '사유/참조': type + ' 직접등록 · ' + reason, '처리자': actor.name, '등록시각': stamp
+      });
+    }
+    var ctx1 = leaveCtx_();
+    refreshBalances_(ctx1);
+    var s = engSummary(emp, ctx1.leaves, ctx1.ledger, engOptsFor_(ctx1.settings, { today: ctx1.today }));
+    return {
+      notice: {
+        kind: 'ok',
+        text: emp.name + '님 ' + type + ' ' + (date <= ctx1.today ? '' : '예정 ') + '내역을 등록했습니다. (현재 잔여 ' + s.usableNow + '일 / 예정 반영 후 ' + s.usableAfter + '일)'
+      }
+    };
+  });
+}
+
+/** 1주년 정산 상태 변경 */
+function adminAnniversaryStatus_(actor, req) {
+  return withLock_(function () {
+    var loginId = str(req.loginId).toLowerCase();
+    var status = str(req.status);
+    var note = str(req.note);
+    if (!loginId) throw apiError_('직원을 선택해 주세요.', 'BAD_REQUEST');
+    if (ANNIV_STATUSES.indexOf(status) < 0) throw apiError_('정산 상태가 올바르지 않습니다.', 'BAD_REQUEST');
+    if (note.length > 200) throw apiError_('비고는 200자 이내로 입력해 주세요.', 'BAD_REQUEST');
+    var tEmp = readTable_(SHEETS.EMP);
+    var erow = findEmpRow_(tEmp, loginId);
+    if (!erow) throw apiError_('직원 계정을 찾을 수 없습니다.', 'NOT_FOUND');
+    var emp = rowToEmp_(erow);
+    var stamp = stampStr_(new Date());
+    ensureAnnivSheet_();
+    var tAnn = readTable_(SHEETS.ANNIV);
+    var row = null;
+    tAnn.rows.forEach(function (r) { if (str(r['사번']).toLowerCase() === loginId) row = r; });
+    var obj = {
+      '사번': emp.loginId, '이름': emp.name, '1주년': isValidDate_(emp.hireDate) ? engAnniversary(emp.hireDate, 1) : '',
+      '정산상태': status, '비고': note, '수정시각': stamp, '수정자': actor.name
+    };
+    if (row) updateRow_(tAnn.sheet, row['_row'], obj);
+    else appendRow_(tAnn.sheet, obj);
+    return { notice: { kind: 'ok', text: emp.name + '님의 1주년 정산 상태를 [' + status + ']로 저장했습니다.' } };
+  });
 }
 
 function adminEmployees_(req) {
+  var ctx = leaveCtx_();
   var emps = readTable_(SHEETS.EMP).rows.map(rowToEmp_);
   return {
     employees: emps.map(function (e) {
       var p = publicEmp_(e);
+      var s = summaryFor_(e, ctx);
       p.hasPassword = !!e._pwHash;
+      p.summary = {
+        usableNow: s.usableNow, usableAfter: s.usableAfter, usableBucket: s.usableBucket, usableLabel: s.usableLabel,
+        monthly: { granted: s.monthly.granted, used: s.monthly.used, remaining: s.monthly.remaining, scheduled: s.monthly.scheduled },
+        annual: { granted: s.annual.granted, used: s.annual.used, remaining: s.annual.remaining, expiry: s.annual.expiry },
+        firstAnniv: s.firstAnniv, settlementDays: s.settlementDays
+      };
       return p;
     }),
-    settings: getSettings_()
+    settings: ctx.settings
   };
 }
 
@@ -1432,16 +2031,17 @@ function adminSaveEmployee_(actor, req) {
         '비밀번호변경시각': pw ? Date.now() : 0, '등록시각': nowStamp, '비고': note
       });
       if (initLeave > 0) {
+        var initBucket = engBucket(hireDate, dateStr_(new Date())) === '연차' ? '연차' : '월차';
         appendRow_(getSheet_(SHEETS.LEDGER), {
           '이력ID': 'I' + Utilities.formatDate(new Date(), TZ, 'yyyyMMddHHmmss') + Math.floor(Math.random() * 900 + 100),
           '일자': nowStamp.slice(0, 10), '사번': loginId, '이름': name,
-          '구분': '초기지급', '변동일수': initLeave, '적용월/사용일': '-',
-          '사유/참조': '신규 직원 등록 시 초기 월차 부여', '처리자': actor.name, '등록시각': nowStamp
+          '구분': '초기지급', '변동일수': initLeave, '적용월/사용일': initBucket === '연차' ? nowStamp.slice(0, 10) : '-',
+          '사유/참조': (initBucket === '연차' ? '[연차] ' : '[월차] ') + '신규 직원 등록 시 초기 휴가 부여', '처리자': actor.name, '등록시각': nowStamp
         });
       }
+      refreshBalances_();
       return { notice: { kind: 'ok', text: name + '(' + loginId + ') 직원을 추가했습니다.' + (pw ? '' : ' 비밀번호는 [비밀번호 초기화]로 설정해 주세요.') } };
     }
-
     // update
     var row = findEmpRow_(tEmp, loginId);
     if (!row) throw apiError_('직원을 찾을 수 없습니다: ' + loginId, 'NOT_FOUND');
@@ -1463,6 +2063,7 @@ function adminSaveEmployee_(actor, req) {
     row['상태'] = status;
     if (req.note !== undefined) row['비고'] = note;
     updateRow_(tEmp.sheet, row['_row'], row);
+    refreshBalances_();
     return { notice: { kind: 'ok', text: name + '(' + loginId + ') 직원 정보를 수정했습니다.' } };
   });
 }
@@ -1517,6 +2118,11 @@ function validateSettings_(input) {
     var d = Number(input.monthlyGrantDays);
     if (!isFinite(d) || d <= 0 || d > 5) throw apiError_('개근 월차 부여 일수는 0보다 크고 5 이하로 입력해 주세요.', 'BAD_REQUEST');
     out.monthlyGrantDays = String(round1(d));
+  }
+  if (input.annualGrantDays !== undefined) {
+    var ad = Number(input.annualGrantDays);
+    if (!isFinite(ad) || ad <= 0 || ad > 30) throw apiError_('1주년 연차 일수는 0보다 크고 30 이하로 입력해 주세요.', 'BAD_REQUEST');
+    out.annualGrantDays = String(round1(ad));
   }
   if (input.holidays !== undefined) {
     var toks = String(input.holidays || '').split(/[,\s]+/).map(function (x) { return x.trim(); }).filter(function (x) { return !!x; });
