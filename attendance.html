@@ -601,7 +601,7 @@ function modalErr(text){ if (activeModal && activeModal.form){ var el = $('[data
    3. API 레이어 (실제 Apps Script / 데모)
    ========================================================================= */
 function apiCall(action, payload){
-  if (isDemo()) return demoCall(action, payload);
+  if (isDemo()) return demoCall(action, Object.assign({ token: S.token || '' }, payload || {}));
   var body = Object.assign({ action: action, token: S.token || '' }, payload || {});
   return fetch(S.apiUrl, {
     method: 'POST',
