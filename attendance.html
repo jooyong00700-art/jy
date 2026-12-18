@@ -1180,6 +1180,9 @@ function seedDemo(){
     for (var k = 2; k <= 11 && added < want; k++){
       var periodStart = engAddMonths(emp.hireDate, k - 1);
       var useDate = periodStart.slice(0, 8) + '15';
+      var uw = engDow(useDate);
+      if (uw === 0) useDate = engAddDays(useDate, 1);
+      else if (uw === 6) useDate = engAddDays(useDate, 2);
       if (useDate < emp.hireDate || useDate >= a1 || useDate > today) continue;
       var clash = false;
       leaves.forEach(function(l){ if (l.loginId === emp.loginId && l.date === useDate) clash = true; });
@@ -2059,7 +2062,7 @@ function leaveSummaryCardHtml(s, forEmployee){
     '<details class="rounds-details"><summary>1년 미만 월차 1~11회차 일정 보기</summary>' +
       '<div class="tbl-wrap" style="margin-top:8px"><table class="mini-tbl"><thead><tr><th class="num">회차</th><th>기간</th><th>발생 예정일</th><th>상태</th></tr></thead><tbody>' +
       (monthly.rounds || []).map(function(r){
-        return '<tr><td class="num">' + esc(r.round) + '</td><td>' + esc(r.start.slice(5)) + ' ~ ' + esc(r.end.slice(5)) + '</td><td>' + esc(r.due) + '</td>' +
+        return '<tr><td class="num">' + esc(r.round) + '</td><td>' + esc(r.start) + ' ~ ' + esc(r.end) + '</td><td>' + esc(r.due) + '</td>' +
           '<td><span class="chip ' + (r.recorded ? 'c-green' : r.status === '예정' ? 'c-violet' : r.status.indexOf('결근') === 0 ? 'c-red' : 'c-gray') + '">' + esc(r.status) + '</span></td></tr>';
       }).join('') +
       '</tbody></table></div></details>' +
@@ -2467,8 +2470,7 @@ function renderLeave(){
         '<td class="nowrap">' + esc(a.anniversary) + '</td>' +
         '<td class="num">' + esc(a.granted) + '</td><td class="num">' + esc(a.usedBefore) + '</td>' +
         '<td class="num"><b>' + esc(a.target) + '일</b></td>' +
-        '<td class="nowrap"><select class="anniv-sel" data-act="anniv-status" data-id="' + esc(a.loginId) + '">' + opts + '</select>' +
-          (a.status === '정산 완료' ? ' <span class="chip c-green">완료</span>' : a.status === '확인 필요' ? ' <span class="chip c-amber">확인</span>' : '') + '</td>' +
+        '<td class="nowrap"><select class="anniv-sel" data-act="anniv-status" data-id="' + esc(a.loginId) + '">' + opts + '</select></td>' +
         '<td class="nowrap">' + esc(a.expiry) + '</td>' +
         '<td><span class="cell-reason">' + esc(a.statusNote || '-') + '</span><br>' +
           '<button type="button" class="mini-btn gray" data-act="anniv-note" data-id="' + esc(a.loginId) + '">비고 수정</button></td></tr>';
