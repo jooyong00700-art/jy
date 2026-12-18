@@ -8,6 +8,7 @@
   "qty": 76,
   "ad": 120994,
   "adExVat": 109995,
+  "adIncVat": 120994,
   "profit": 268971,
   "netProfit": 147977,
   "live": false,
