@@ -511,8 +511,16 @@ function verifyPassword_(pw, stored) {
   return hashPw_(pw, salt) === hash;
 }
 
+function hashTag_(pwHash) {
+  var s = str(pwHash);
+  if (!s) return '';
+  var h = 5381;
+  for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return h.toString(36) + s.length.toString(36);
+}
+
 function makeToken_(emp) {
-  var payload = { u: emp.loginId, iat: Date.now(), exp: Date.now() + TOKEN_TTL_MS };
+  var payload = { u: emp.loginId, iat: Date.now(), exp: Date.now() + TOKEN_TTL_MS, ph: hashTag_(emp._pwHash) };
   var p = Utilities.base64EncodeWebSafe(JSON.stringify(payload));
   return p + '.' + sign_(p);
 }
@@ -719,8 +727,12 @@ function requireAuth_(token) {
   }
   if (!row) throw apiError_('계정을 찾을 수 없습니다.', 'UNAUTHORIZED');
   if (!isActiveRow_(row)) throw apiError_('비활성화된 계정입니다. 관리자에게 문의해 주세요.', 'INACTIVE');
+  // 비밀번호(해시)가 바뀌면 이전에 발급된 토큰은 즉시 무효화
+  if (payload.ph !== hashTag_(str(row['비밀번호해시']))) {
+    throw apiError_('비밀번호가 변경되어 다시 로그인해야 합니다.', 'UNAUTHORIZED');
+  }
   var changed = toNum(row['비밀번호변경시각']);
-  if (changed > 0 && Number(payload.iat) < changed) {
+  if (changed > 0 && Number(payload.iat) < changed - 2000) {
     throw apiError_('비밀번호가 변경되어 다시 로그인해야 합니다.', 'UNAUTHORIZED');
   }
   return { emp: rowToEmp_(row), payload: payload };
