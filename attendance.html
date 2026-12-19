@@ -2919,11 +2919,11 @@ function renderMy(){
   var monthSumHtml =
     '<section class="card">' +
       '<div class="card-head">' +
-        '<div><div class="card-title">이번 달 내 근태 요약</div><div class="card-sub">' + esc(curMonth.replace('-', '년 ') + '월') + ' · 근무일 ' + esc(ms.workDays) + '일 중 ' + esc(ms.attendDays) + '일 출근</div></div>' +
+        '<div><div class="card-title">이번 달 내 근태 요약</div><div class="card-sub">' + esc(curMonth.replace('-', '년 ') + '월') + ' · ' + (ms.attendDays > ms.workDays ? ('근무일 ' + esc(ms.workDays) + '일 + 휴일 근무 ' + esc(ms.attendDays - ms.workDays) + '일') : ('근무일 ' + esc(ms.workDays) + '일 중 ' + esc(ms.attendDays) + '일 출근')) + '</div></div>' +
         '<button type="button" class="btn btn-ghost btn-sm no-print" data-act="go-mymonth">월별 출근부 →</button>' +
       '</div>' +
       '<div class="sum-grid">' +
-        sumTile('출근일수', String(ms.attendDays), '일', '/' + ms.workDays + '일') +
+        sumTile('출근일수', String(ms.attendDays), '일', ms.attendDays > ms.workDays ? ('근무일 ' + ms.workDays + '일 +α') : ('/ ' + ms.workDays + '일')) +
         sumTile('지각', String(ms.late), '회', '조퇴 ' + ms.early + '회 · 야근 ' + ms.overtime + '회') +
         sumTile('실근무시간', fmtMinutes(ms.netMinutes), '', ms.lunchMinutes ? '총 ' + fmtMinutes(ms.grossMinutes) + ' · 점심 ' + ms.lunchMinutes + '분 차감' : '점심 차감 없음') +
         sumTile('잔여 휴가', String(ls.usableNow === undefined ? (S.me.leaveBalance || 0) : ls.usableNow), '일', ls.usableLabel || '') +
@@ -3350,7 +3350,7 @@ function renderMonth(){
       return '<tr>' +
         '<td class="nowrap"><b>' + esc(s.name) + '</b> <span class="small muted">' + esc(s.loginId) + '</span> ' + promo + '</td>' +
         '<td>' + esc(s.dept || '-') + '</td>' +
-        '<td class="num">' + esc(s.attendDays) + '<span class="small muted">/' + esc(s.workDays) + '</span></td>' +
+        '<td class="num">' + esc(s.attendDays) + (s.attendDays > s.workDays ? '<span class="small muted"> (+' + esc(s.attendDays - s.workDays) + ')</span>' : '<span class="small muted">/' + esc(s.workDays) + '</span>') + '</td>' +
         '<td class="num">' + esc(s.late) + '</td><td class="num">' + esc(s.early) + '</td>' +
         '<td class="num">' + (s.uncheckedDays ? '<span class="chip c-red">' + esc(s.uncheckedDays) + '일</span>' : '0') + '</td>' +
         '<td class="num nowrap">' + fmtMinutes(s.grossMinutes || 0) + '</td>' +
