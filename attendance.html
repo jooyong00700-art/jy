@@ -2614,7 +2614,7 @@ function switchTab(tab){
   if (!isAdmin && (tab !== 'my' && tab !== 'mymonth')) tab = 'my';
   S.tab = tab;
   renderTabs();
-  var paneId = 'pane' + tab.charAt(0).toUpperCase() + tab.slice(1);
+  var paneId = tab === 'mymonth' ? 'paneMyMonth' : ('pane' + tab.charAt(0).toUpperCase() + tab.slice(1));
   setPaneVisible(paneId);
   var pane = $('#' + paneId);
   if (tab === 'my'){
