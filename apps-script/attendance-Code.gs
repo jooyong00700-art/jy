@@ -2,7 +2,9 @@
  * ============================================================================
  * 주식회사 윙 (WING) — 근태·월차 관리 Google Apps Script 백엔드
  * ============================================================================
- * 사용할 시트(자동 생성): 직원목록 · 출퇴근기록 · 휴가신청 · 월차부여이력 · 설정 · 1주년정산
+ * 사용할 시트(자동 생성): 직원목록 · 출퇴근기록 · 휴가신청 · 월차부여이력 · 설정 · 1주년정산 · 근태수정요청 · 공지사항
+ * (3.0 추가) 출퇴근기록에 IP주소·IP판정·위치좌표·위치판정·비고 열이 자동으로 추가됩니다. 기존 시트는 그대로 두고 열만 뒤에 붙습니다.
+ * (3.0 추가) 부정 출퇴근 방지(사내 IP·GPS), 출퇴근 수정 요청/승인, 월별 출근부·실근무시간(점심 자동 차감), 휴가 세분화(연차·반반차·특별휴가), 사내 공지사항, 연차 사용 촉진.
  *
  * ▶ 휴가 규칙 (실무 시트 기준)
  *   · 입사 1년 미만: 입사일 응당일(매월 같은 날) 기준 1~11회차, 회차별 1개월 개근 시 월차 +1 (최대 11일)
@@ -29,7 +31,7 @@
  * ============================================================================
  */
 
-var VERSION = '2.0.0';
+var VERSION = '3.0.0';
 var TZ = 'Asia/Seoul';
 var TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 자동 로그인 30일
 
@@ -39,16 +41,20 @@ var SHEETS = {
   LEAVE: '휴가신청',
   LEDGER: '월차부여이력',
   SET: '설정',
-  ANNIV: '1주년정산'
+  ANNIV: '1주년정산',
+  CORR: '근태수정요청',
+  NOTICE: '공지사항'
 };
 
 var HEADERS = {
   EMP: ['사번', '이름', '역할', '부서/직책', '입사일', '연락처', '상태', '비밀번호해시', '잔여월차', '비밀번호변경시각', '등록시각', '비고'],
-  ATT: ['기록ID', '날짜', '사번', '이름', '출근시각', '출근판정', '출근사유', '퇴근시각', '퇴근판정', '퇴근사유', '근무시간(분)', '등록시각', '수정시각'],
+  ATT: ['기록ID', '날짜', '사번', '이름', '출근시각', '출근판정', '출근사유', '퇴근시각', '퇴근판정', '퇴근사유', '근무시간(분)', '등록시각', '수정시각', 'IP주소', 'IP판정', '위치좌표', '위치판정', '비고'],
   LEAVE: ['신청ID', '신청시각', '사번', '이름', '종류', '일수', '사용일', '사유', '상태', '처리자', '처리시각', '반려사유'],
   LEDGER: ['이력ID', '일자', '사번', '이름', '구분', '변동일수', '적용월/사용일', '사유/참조', '처리자', '등록시각'],
   SET: ['항목', '값', '설명'],
-  ANNIV: ['사번', '이름', '1주년', '정산상태', '비고', '수정시각', '수정자']
+  ANNIV: ['사번', '이름', '1주년', '정산상태', '비고', '수정시각', '수정자'],
+  CORR: ['요청ID', '신청시각', '사번', '이름', '대상날짜', '기존출근', '기존퇴근', '요청출근', '요청퇴근', '사유', '상태', '처리자', '처리시각', '반려사유'],
+  NOTICE: ['공지ID', '작성시각', '작성자', '제목', '내용', '중요', '상태', '수정시각']
 };
 
 var DEFAULT_SETTINGS = {
@@ -60,7 +66,17 @@ var DEFAULT_SETTINGS = {
   halfDayPmEnd: '14:00',     // 오후반차 승인일 퇴근 정상 기준
   monthlyGrantDays: '1',     // 개근 시 지급 월차 일수
   annualGrantDays: '15',     // 1주년(이후 매년) 발생 연차 일수
-  holidays: ''               // 개근 계산에서 제외할 공휴일·휴무일 (YYYY-MM-DD,쉼표)
+  holidays: '',              // 개근 계산에서 제외할 공휴일·휴무일 (YYYY-MM-DD,쉼표)
+  allowedIps: '',            // 사내 공인 IP 목록 (쉼표 구분, 비우면 IP 제한 없음, * 와일드카드 가능)
+  accessMode: 'log',         // 'log' = 허용하되 비고에 외부/재택 기록 / 'block' = IP·위치 미일치 시 차단
+  geoEnabled: '0',           // '1' 이면 브라우저 GPS 위치 확인·기록
+  geoLat: '',                // 사무실 위도
+  geoLng: '',                // 사무실 경도
+  geoRadius: '150',          // GPS 허용 반경(m)
+  lunchEnabled: '1',         // 점심시간 자동 차감 사용
+  lunchMinMinutes: '270',    // 총 근무가 이 시간(분) 이상이면 점심 차감
+  lunchDeductMinutes: '60',  // 차감할 점심시간(분)
+  promotionDays: '60'        // 연차 사용 촉진 알림 D-N
 };
 var SETTING_DESC = {
   companyName: '화면에 표시할 회사명',
@@ -71,10 +87,20 @@ var SETTING_DESC = {
   halfDayPmEnd: '오후반차 승인일의 퇴근 정상 기준 시각',
   monthlyGrantDays: '1년 미만 1개월 개근 시 부여할 월차 일수 (기본 1일)',
   annualGrantDays: '1주년(이후 매년) 발생하는 연차 일수 (기본 15일)',
-  holidays: '개근 정산에서 제외할 공휴일·휴무일 (YYYY-MM-DD, 쉼표로 구분)'
+  holidays: '개근 정산에서 제외할 공휴일·휴무일 (YYYY-MM-DD, 쉼표로 구분)',
+  allowedIps: '사내 공인 IP 목록. 비우면 IP 제한 없음. * 와일드카드 가능 (예: 203.0.113.*)',
+  accessMode: 'log = 허용하되 비고에 외부/재택 기록, block = IP·위치 미일치 시 출퇴근 차단',
+  geoEnabled: '1 이면 출퇴근 시 브라우저 GPS 위치를 받아 허용 반경과 비교',
+  geoLat: '사무실 위도',
+  geoLng: '사무실 경도',
+  geoRadius: 'GPS 허용 반경(m)',
+  lunchEnabled: '1 이면 총 근무가 lunchMinMinutes 이상일 때 lunchDeductMinutes 자동 차감',
+  lunchMinMinutes: '점심 차감 기준 총 근무시간(분). 기본 270분(4시간 30분)',
+  lunchDeductMinutes: '차감할 점심시간(분). 기본 60분',
+  promotionDays: '연차 사용기한 만료 D-N 전부터 사용 촉진 알림 표시 (기본 60일)'
 };
 
-var LEAVE_TYPES = ['월차', '오전반차', '오후반차', '무급'];
+var LEAVE_TYPES = ['월차', '연차', '오전반차', '오후반차', '반반차', '무급', '특별휴가'];
 var ANNIV_STATUSES = ['없음', '확인 필요', '정산 완료', '1주년 이후 확인'];
 var ROLE_ADMIN = '관리자';
 var ROLE_EMP = '직원';
@@ -147,7 +173,16 @@ function handle_(req) {
     case 'applyLeave': return ok_(doApplyLeave_(emp, req));
     case 'cancelLeave': return ok_(doCancelLeave_(emp, req));
     case 'changePassword': return ok_(doChangePassword_(emp, req));
+    case 'myMonthly': return ok_(doMyMonthly_(emp, req));
+    case 'requestCorrection': return ok_(doRequestCorrection_(emp, req));
+    case 'cancelCorrection': return ok_(doCancelCorrection_(emp, req));
     default: break;
+  }
+
+  // 승인/반려 액션(approveCorrection·rejectCorrection)은 admin 접두사 없이도 관리자만 허용
+  if (action === 'approveCorrection' || action === 'rejectCorrection') {
+    if (!isAdmin_(emp)) throw apiError_('관리자 권한이 필요합니다.', 'FORBIDDEN');
+    return ok_(action === 'approveCorrection' ? adminApproveCorrection_(emp, req) : adminRejectCorrection_(emp, req));
   }
 
   if (action.indexOf('admin') === 0) {
@@ -166,6 +201,10 @@ function handle_(req) {
       case 'adminSaveEmployee': return ok_(adminSaveEmployee_(emp, req));
       case 'adminResetPassword': return ok_(adminResetPassword_(emp, req));
       case 'adminUpdateSettings': return ok_(adminUpdateSettings_(emp, req));
+      case 'adminCorrections': return ok_(adminCorrections_(req));
+      case 'adminNotices': return ok_(adminNotices_(req));
+      case 'adminSaveNotice': return ok_(adminSaveNotice_(emp, req));
+      case 'adminDeleteNotice': return ok_(adminDeleteNotice_(emp, req));
       default: break;
     }
   }
@@ -198,21 +237,27 @@ function setupSheets() {
     }
   }
 
-  // 1) 시트 6개 + 헤더
+  // 1) 시트 8개 + 헤더 (기존 시트는 빠진 헤더 열을 뒤에 붙여 자동 업그레이드)
   var created = [];
-  [SHEETS.EMP, SHEETS.ATT, SHEETS.LEAVE, SHEETS.LEDGER, SHEETS.SET, SHEETS.ANNIV].forEach(function (name) {
+  [SHEETS.EMP, SHEETS.ATT, SHEETS.LEAVE, SHEETS.LEDGER, SHEETS.SET, SHEETS.ANNIV, SHEETS.CORR, SHEETS.NOTICE].forEach(function (name) {
     var sh = ss.getSheetByName(name);
     if (!sh) {
       sh = ss.insertSheet(name);
       created.push(name);
     }
     var headers = HEADERS[keyOfSheet_(name)];
-    var firstRow = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0].map(function (v) { return String(v).trim(); }).filter(function (v) { return v !== ''; });
-    if (firstRow.length === 0) {
+    var firstCols = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0].map(function (v) { return String(v).trim(); }).filter(function (v) { return v !== ''; });
+    if (firstCols.length === 0) {
       sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+    } else {
+      var missing = headers.filter(function (h) { return firstCols.indexOf(h) < 0; });
+      if (missing.length) {
+        var lastCol = Math.max(sh.getLastColumn(), firstCols.length);
+        sh.getRange(1, lastCol + 1, 1, missing.length).setValues([missing]);
+      }
     }
     // 헤더 서식
-    var headRange = sh.getRange(1, 1, 1, headers.length);
+    var headRange = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), headers.length));
     headRange.setFontWeight('bold');
     headRange.setBackground('#00A833');
     headRange.setFontColor('#FFFFFF');
@@ -220,7 +265,7 @@ function setupSheets() {
     sh.setFrozenRows(1);
     // 날짜가 Date 객체로 자동 변환되지 않도록 전체를 텍스트 서식으로
     try {
-      sh.getRange(1, 1, Math.max(sh.getMaxRows(), 1000), headers.length).setNumberFormat('@');
+      sh.getRange(1, 1, Math.max(sh.getMaxRows(), 1000), Math.max(sh.getLastColumn(), headers.length)).setNumberFormat('@');
     } catch (e) { /* 서식 실패는 무시 */ }
     // 컬럼 폭
     try {
@@ -351,13 +396,50 @@ function keyOfSheet_(name) {
   if (name === SHEETS.LEAVE) return 'LEAVE';
   if (name === SHEETS.LEDGER) return 'LEDGER';
   if (name === SHEETS.ANNIV) return 'ANNIV';
+  if (name === SHEETS.CORR) return 'CORR';
+  if (name === SHEETS.NOTICE) return 'NOTICE';
   return 'SET';
 }
 
-function getSheet_(name) {
-  var sh = getSS_().getSheetByName(name);
-  if (!sh) throw new Error('시트가 없습니다: ' + name + ' — setupSheets()를 먼저 실행해 주세요.');
+var _ensuredSheets = {};
+/**
+ * 시트를 가져오고, 없으면 헤더와 함께 만들고, 기존 시트에 빠진 헤더 열(3.0 추가분)이 있으면 뒤에 붙입니다.
+ */
+function ensureSheet_(name) {
+  var ss = getSS_();
+  var sh = ss.getSheetByName(name);
+  var key = keyOfSheet_(name);
+  var headers = HEADERS[key] || [];
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    if (headers.length) {
+      sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+      sh.setFrozenRows(1);
+      try { sh.getRange(1, 1, Math.max(sh.getMaxRows(), 1000), headers.length).setNumberFormat('@'); } catch (e) {}
+    }
+    _ensuredSheets[name] = true;
+    return sh;
+  }
+  if (!_ensuredSheets[name] && headers.length) {
+    var lastCol = Math.max(sh.getLastColumn(), 1);
+    var cur = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(function (v) { return String(v).trim(); });
+    var missing = headers.filter(function (h) { return cur.indexOf(h) < 0; });
+    if (missing.length) {
+      var startCol = Math.max(lastCol, cur.length) + 1;
+      // 마지막 열 뒤에 빈 열이 끼어 있으면 첫 빈 칸부터
+      var firstBlank = -1;
+      for (var i = 0; i < cur.length; i++) { if (cur[i] === '') { firstBlank = i + 1; break; } }
+      if (firstBlank > 0) startCol = firstBlank;
+      sh.getRange(1, startCol, 1, missing.length).setValues([missing]);
+      try { sh.getRange(1, 1, Math.max(sh.getMaxRows(), 1000), Math.max(sh.getLastColumn(), headers.length)).setNumberFormat('@'); } catch (e2) {}
+    }
+    _ensuredSheets[name] = true;
+  }
   return sh;
+}
+
+function getSheet_(name) {
+  return ensureSheet_(name);
 }
 
 function readTable_(name) {
@@ -408,7 +490,7 @@ function withLock_(fn) {
 
 function str(v) { return v === undefined || v === null ? '' : String(v).trim(); }
 function pad2(n) { n = Number(n); return (n < 10 ? '0' : '') + n; }
-function round1(n) { return Math.round(Number(n) * 10) / 10; }
+function round1(n) { return Math.round(Number(n) * 100) / 100; }
 function toNum(v) {
   if (typeof v === 'number') return isNaN(v) ? 0 : v;
   var s = String(v === undefined || v === null ? '' : v).replace(/,/g, '').trim();
@@ -505,10 +587,10 @@ function monthDates_(month) {
    ============================================================================ */
 var ENG_MAX_MONTHLY = 11;
 var ENG_DEFAULT_ANNUAL = 15;
-var ENG_TYPE_DAYS = { '월차': 1, '오전반차': 0.5, '오후반차': 0.5, '무급': 0 };
+var ENG_TYPE_DAYS = { '월차': 1, '연차': 1, '오전반차': 0.5, '오후반차': 0.5, '반반차': 0.25, '무급': 0, '특별휴가': 0 };
 
 function engPad(n) { n = Number(n); return (n < 10 ? '0' : '') + n; }
-function engRound1(n) { return Math.round(Number(n) * 10) / 10; }
+function engRound1(n) { return Math.round(Number(n) * 100) / 100; }
 function engParseDate(s) {
   var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s === undefined || s === null ? '' : s).trim());
   if (!m) return null;
@@ -547,7 +629,7 @@ function engAnniversary(hire, n) { return engAddYears(hire, n); }
 function engDow(s) { var ms = engParseDate(s); return ms === null ? -1 : new Date(ms).getUTCDay(); }
 function engIsWeekday(s) { var w = engDow(s); return w >= 1 && w <= 5; }
 function engTypeDays(type, days) {
-  if (type === '무급') return 0;
+  if (type === '무급' || type === '특별휴가') return 0;
   var d = Number(days);
   if (isFinite(d) && d > 0) return engRound1(d);
   var t = ENG_TYPE_DAYS[type];
@@ -697,7 +779,7 @@ function engSummary(emp, leaves, ledger, opts) {
       return { bucket: '월차', label: '1년 미만 월차', days: engRound1(Math.max(0, monthlyGrantedAt(asOf) - monthlyUsedAt(asOf))) };
     }
     var y = engAnnualYear(hire, asOf) || 1;
-    return { bucket: '연차', label: '15일 연차', days: engRound1(Math.max(0, annualGranted(y) - annualUsedAt(asOf, y))) };
+    return { bucket: '연차', label: annualDays + '일 연차', days: engRound1(Math.max(0, annualGranted(y) - annualUsedAt(asOf, y))) };
   }
 
   // --- 현재 값 ---
@@ -788,6 +870,218 @@ function engSummary(emp, leaves, ledger, opts) {
   } else {
     out.nextDue = { kind: '연차', date: engAnniversary(hire, curYear + 1), round: 0 };
   }
+
+  // --- 연차 사용 촉진 (사용기한 만료 D-N 남은 미사용 연차·1주년 전 미사용 월차) ---
+  var promoDays = Number(opts.promotionDays) >= 0 && opts.promotionDays !== undefined && opts.promotionDays !== null && String(opts.promotionDays) !== '' ? Number(opts.promotionDays) : 60;
+  out.promotion = { level: '', kind: '', days: 0, expiry: '', dday: null, message: '' };
+  if (today >= a1) {
+    if (out.annual.remaining > 0 && out.annual.expiry) {
+      var ddayA = engDaysBetween(today, out.annual.expiry);
+      if (ddayA !== null && ddayA >= 0 && ddayA <= promoDays) {
+        out.promotion = { level: 'warn', kind: '연차', days: out.annual.remaining, expiry: out.annual.expiry, dday: ddayA,
+          message: '연차 사용 촉진: 미사용 연차 ' + out.annual.remaining + '일 · 사용기한 ' + out.annual.expiry + ' (D-' + ddayA + ')' };
+      }
+    }
+  } else if (out.monthly.remaining > 0) {
+    var ddayM = engDaysBetween(today, a1);
+    if (ddayM !== null && ddayM >= 0 && ddayM <= promoDays) {
+      out.promotion = { level: 'warn', kind: '월차', days: out.monthly.remaining, expiry: a1, dday: ddayM,
+        message: '1주년 전 미사용 월차 ' + out.monthly.remaining + '일 · ' + a1 + ' 전 사용 또는 정산 필요 (D-' + ddayM + ')' };
+    }
+  }
+  return out;
+}
+
+/* ---- 3.0 추가 공통 계산 (attendance.html 과 동일 규칙) ---- */
+function engDaysBetween(a, b) {
+  var ma = engParseDate(a), mb = engParseDate(b);
+  if (ma === null || mb === null) return null;
+  return Math.round((mb - ma) / 86400000);
+}
+/** 근무시간 계산 — 총 근무(gross), 점심 자동 차감(lunch), 실근무(net), 야근(overtime) 분 단위 */
+function calcWorkMins(checkIn, checkOut, settings) {
+  var out = { gross: 0, lunch: 0, net: 0, overtime: 0 };
+  var ci = normHM_(checkIn), co = normHM_(checkOut);
+  if (!ci || !co) return out;
+  var inM = hmToMin_(ci), outM = hmToMin_(co);
+  if (outM <= inM) return out;
+  settings = settings || {};
+  out.gross = outM - inM;
+  var lunchOn = String(settings.lunchEnabled === undefined ? '1' : settings.lunchEnabled) !== '0';
+  var minM = Number(settings.lunchMinMinutes); if (!isFinite(minM) || minM < 0) minM = 270;
+  var dedM = Number(settings.lunchDeductMinutes); if (!isFinite(dedM) || dedM < 0) dedM = 60;
+  out.lunch = (lunchOn && out.gross >= minM) ? Math.min(dedM, out.gross) : 0;
+  out.net = Math.max(0, out.gross - out.lunch);
+  var otStart = hmToMin_(settings.overtimeStart || '18:01');
+  var workEnd = hmToMin_(settings.workEnd || '18:00');
+  if (outM >= otStart && outM > workEnd) out.overtime = outM - workEnd;
+  return out;
+}
+function parseIpRules(s) {
+  return String(s === undefined || s === null ? '' : s).split(/[,\s]+/).map(function (x) { return x.trim(); }).filter(function (x) { return !!x; });
+}
+function validIpRule_(x) {
+  var s = String(x === undefined || x === null ? '' : x).trim();
+  if (!/^(\d{1,3}|\*)(\.(\d{1,3}|\*)){3}$/.test(s)) return false;
+  var parts = s.split('.');
+  for (var i = 0; i < 4; i++) {
+    if (parts[i] === '*') continue;
+    var v = Number(parts[i]);
+    if (!isFinite(v) || v < 0 || v > 255) return false;
+  }
+  return true;
+}
+function ipMatches(ip, rules) {
+  ip = String(ip || '').trim();
+  if (!ip) return false;
+  for (var i = 0; i < (rules || []).length; i++) {
+    var rule = String(rules[i] || '').trim();
+    if (!rule) continue;
+    if (rule === ip) return true;
+    if (rule.indexOf('*') >= 0) {
+      var rx = new RegExp('^' + rule.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$');
+      if (rx.test(ip)) return true;
+    }
+  }
+  return false;
+}
+function haversineMeters(lat1, lng1, lat2, lng2) {
+  var R = 6371000, toRad = Math.PI / 180;
+  var dLat = (Number(lat2) - Number(lat1)) * toRad, dLng = (Number(lng2) - Number(lng1)) * toRad;
+  var la1 = Number(lat1) * toRad, la2 = Number(lat2) * toRad;
+  var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(la1) * Math.cos(la2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+function parseCoordNum_(v) {
+  if (v === undefined || v === null) return null;
+  var s = String(v).trim();
+  if (s === '') return null;
+  var n = Number(s);
+  return isFinite(n) ? n : null;
+}
+/** 출퇴근 시 IP·위치 판정 (settings 의 allowedIps / geoEnabled / geoLat / geoLng / geoRadius / accessMode) */
+function evaluateAccess(settings, ip, loc) {
+  settings = settings || {};
+  ip = String(ip === undefined || ip === null ? '' : ip).trim();
+  var rules = parseIpRules(settings.allowedIps);
+  var ipVerdict = '';
+  if (rules.length) ipVerdict = !ip ? '미확인' : (ipMatches(ip, rules) ? '사내IP' : '외부IP');
+  var officeLat = parseCoordNum_(settings.geoLat), officeLng = parseCoordNum_(settings.geoLng);
+  var geoOn = String(settings.geoEnabled || '0') === '1' && officeLat !== null && officeLng !== null;
+  var geoVerdict = '', distance = null, lat = null, lng = null;
+  if (geoOn) {
+    var locLat = loc && typeof loc === 'object' ? parseCoordNum_(loc.lat) : null;
+    var locLng = loc && typeof loc === 'object' ? parseCoordNum_(loc.lng) : null;
+    if (locLat === null || locLng === null) {
+      geoVerdict = '위치미확인';
+    } else {
+      lat = locLat; lng = locLng;
+      var radius = Number(settings.geoRadius); if (!isFinite(radius) || radius <= 0) radius = 150;
+      distance = haversineMeters(officeLat, officeLng, lat, lng);
+      geoVerdict = distance <= radius ? 'GPS확인' : 'GPS범위밖';
+    }
+  }
+  var ipOutside = (ipVerdict === '외부IP' || ipVerdict === '미확인');
+  var geoOutside = (geoVerdict === 'GPS범위밖' || geoVerdict === '위치미확인');
+  var outside = ipOutside || geoOutside;
+  var blocked = outside && String(settings.accessMode || 'log') === 'block';
+  var noteParts = [];
+  if (ipVerdict === '외부IP' || ipVerdict === '미확인') noteParts.push('IP ' + ipVerdict);
+  if (geoVerdict === 'GPS범위밖') noteParts.push('GPS ' + distance + 'm');
+  if (geoVerdict === '위치미확인') noteParts.push('GPS 위치미확인');
+  var note = outside ? ('외부/재택(' + noteParts.join(', ') + ')') : '';
+  return { ip: ip, ipVerdict: ipVerdict, geoEnabled: geoOn, geoVerdict: geoVerdict, distance: distance, lat: lat, lng: lng, outside: outside, blocked: blocked, note: note };
+}
+/** 한 직원의 한 달 치 근태 집계 — 출근일수·지각·조퇴·야근·실근무시간·휴가·미체크 */
+function summarizeMonth(recs, leaves, emp, settings, month, today) {
+  var out = { month: month, attendDays: 0, late: 0, early: 0, overtime: 0, overtimeMinutes: 0,
+    grossMinutes: 0, lunchMinutes: 0, netMinutes: 0, leaveDays: 0, leaveByType: {},
+    workDays: 0, uncheckedDays: 0, fullLeaveDays: 0, halfLeaveDays: 0, banbanDays: 0, unpaidDays: 0, specialDays: 0 };
+  var empId = String((emp && emp.loginId) || '');
+  var recMap = {};
+  (recs || []).forEach(function (r) { if (r && r.date && r.date.slice(0, 7) === month && r.checkIn && String(r.loginId || empId) === empId) recMap[r.date] = r; });
+  var leaveMap = {};
+  (leaves || []).forEach(function (l) {
+    if (!l || !l.date || l.date.slice(0, 7) !== month) return;
+    if (String(l.loginId || empId) !== empId) return;
+    if (String(l.status || '승인') !== '승인') return;
+    var d = engTypeDays(l.type, l.days);
+    out.leaveDays = engRound1(out.leaveDays + d);
+    out.leaveByType[l.type] = engRound1((out.leaveByType[l.type] || 0) + d);
+    if (isFullDayLeave_(l.type)) { leaveMap[l.date] = true; out.fullLeaveDays = engRound1(out.fullLeaveDays + d); }
+    else if (l.type === '반반차') out.banbanDays = engRound1(out.banbanDays + d);
+    else if (l.type === '무급') out.unpaidDays = engRound1(out.unpaidDays + d);
+    else if (l.type === '특별휴가') out.specialDays = engRound1(out.specialDays + d);
+    else out.halfLeaveDays = engRound1(out.halfLeaveDays + d);
+  });
+  var holi = {};
+  String((settings || {}).holidays || '').split(/[,\s]+/).forEach(function (x) { if (x) holi[x] = true; });
+  var hire = emp && emp.hireDate ? emp.hireDate : '';
+  monthDates_(month).forEach(function (d) {
+    if (hire && d.date < hire) return;
+    if (d.date > today) return;
+    var isOff = (d.dow === 0 || d.dow === 6) || !!holi[d.date];
+    var r = recMap[d.date];
+    if (!isOff) out.workDays++;
+    else if (!r) return; // 주말·휴무일은 출근 기록이 있는 날만 집계
+    if (r) {
+      out.attendDays++;
+      if (r.checkInStatus === '지각') out.late++;
+      if (r.checkOutStatus === '조퇴') out.early++;
+      if (r.checkOutStatus === '야근') out.overtime++;
+      var w = calcWorkMins(r.checkIn, r.checkOut, settings);
+      out.grossMinutes += w.gross; out.lunchMinutes += w.lunch; out.netMinutes += w.net; out.overtimeMinutes += w.overtime;
+    } else if (!leaveMap[d.date]) {
+      out.uncheckedDays++;
+    }
+  });
+  out.grossMinutes = Math.round(out.grossMinutes); out.lunchMinutes = Math.round(out.lunchMinutes);
+  out.netMinutes = Math.round(out.netMinutes); out.overtimeMinutes = Math.round(out.overtimeMinutes);
+  return out;
+}
+/** 한 직원의 월별 출근부 (평일 날짜별 행 — 주말·휴무일은 기록이 있는 날만 포함) */
+function buildLedgerDays(emp, month, records, leaves, settings, today) {
+  var empId = String((emp && emp.loginId) || '');
+  var recMap = {};
+  (records || []).forEach(function (r) { if (r && r.loginId === empId && r.date && r.date.slice(0, 7) === month) recMap[r.date] = r; });
+  var lvMap = {};
+  (leaves || []).forEach(function (l) {
+    if (!l || l.loginId !== empId || !l.date || l.date.slice(0, 7) !== month) return;
+    if (String(l.status || '승인') !== '승인') return;
+    if (!lvMap[l.date]) lvMap[l.date] = [];
+    lvMap[l.date].push(l);
+  });
+  var holi = {};
+  String((settings || {}).holidays || '').split(/[,\s]+/).forEach(function (x) { if (x) holi[x] = true; });
+  var hire = emp && emp.hireDate ? emp.hireDate : '';
+  var out = [];
+  monthDates_(month).forEach(function (d) {
+    if (hire && d.date < hire) return;
+    var r = recMap[d.date] || null;
+    var lvs = lvMap[d.date] || [];
+    var isOff = (d.dow === 0 || d.dow === 6) || !!holi[d.date];
+    if (isOff && !r && !lvs.length) return; // 주말·휴무일은 기록이 있는 날만 표시
+    var lvTypes = lvs.map(function (l) { return l.type; }).join('·');
+    var lvDays = 0; lvs.forEach(function (l) { lvDays = engRound1(lvDays + engTypeDays(l.type, l.days)); });
+    var fullLeave = false; lvs.forEach(function (l) { if (isFullDayLeave_(l.type)) fullLeave = true; });
+    var w = r ? calcWorkMins(r.checkIn, r.checkOut, settings) : { gross: 0, lunch: 0, net: 0, overtime: 0 };
+    var future = d.date > today;
+    var status = '';
+    if (future) status = '예정';
+    else if (r && r.checkOut) status = '퇴근완료';
+    else if (r && r.checkIn) status = '근무중';
+    else if (lvTypes) status = lvTypes;
+    else if (holi[d.date]) status = '휴무';
+    else status = '미체크';
+    out.push({
+      date: d.date, dow: d.dow, future: future, holiday: !!holi[d.date],
+      checkIn: r ? r.checkIn : '', checkInStatus: r ? r.checkInStatus : '', checkInReason: r ? r.checkInReason : '',
+      checkOut: r ? r.checkOut : '', checkOutStatus: r ? r.checkOutStatus : '', checkOutReason: r ? r.checkOutReason : '',
+      workMinutes: w.gross, grossMinutes: w.gross, lunchMinutes: w.lunch, netMinutes: w.net, overtimeMinutes: w.overtime,
+      leaveType: lvTypes, leaveDays: lvDays, leaveReason: lvs.map(function (l) { return l.reason; }).filter(function (x) { return !!x; }).join(' / '),
+      status: status, ipVerdict: r ? (r.ipVerdict || '') : '', geoVerdict: r ? (r.geoVerdict || '') : '', note: r ? (r.note || '') : ''
+    });
+  });
   return out;
 }
 
@@ -952,7 +1246,46 @@ function rowToRecord_(row) {
     checkOutStatus: str(row['퇴근판정']),
     checkOutReason: str(row['퇴근사유']),
     workMinutes: toNum(row['근무시간(분)']),
+    ip: str(row['IP주소']),
+    ipVerdict: str(row['IP판정']),
+    coord: str(row['위치좌표']),
+    geoVerdict: str(row['위치판정']),
+    note: str(row['비고']),
     createdAt: cellStamp_(row['등록시각']),
+    updatedAt: cellStamp_(row['수정시각']),
+    _row: row._row || 0
+  };
+}
+
+function rowToCorrection_(row) {
+  return {
+    id: str(row['요청ID']),
+    createdAt: cellStamp_(row['신청시각']),
+    loginId: str(row['사번']),
+    name: str(row['이름']),
+    date: cellDate_(row['대상날짜']),
+    prevCheckIn: cellTime_(row['기존출근']),
+    prevCheckOut: cellTime_(row['기존퇴근']),
+    newCheckIn: cellTime_(row['요청출근']),
+    newCheckOut: cellTime_(row['요청퇴근']),
+    reason: str(row['사유']),
+    status: str(row['상태']) || '대기',
+    by: str(row['처리자']),
+    decidedAt: cellStamp_(row['처리시각']),
+    rejectReason: str(row['반려사유']),
+    _row: row._row || 0
+  };
+}
+
+function rowToNotice_(row) {
+  return {
+    id: str(row['공지ID']),
+    createdAt: cellStamp_(row['작성시각']),
+    by: str(row['작성자']),
+    title: str(row['제목']),
+    content: str(row['내용']),
+    important: str(row['중요']) === 'Y' ? 'Y' : 'N',
+    status: str(row['상태']) || '게시',
     updatedAt: cellStamp_(row['수정시각']),
     _row: row._row || 0
   };
@@ -1016,6 +1349,15 @@ function classifyCheckOut_(hm, leaveType, settings) {
     if (t >= ot) return '야근';
     return '정상';
   }
+  if (leaveType === '반반차') {
+    // 반반차 = 2시간 단축 근무: 퇴근 기준을 workEnd - 2시간으로 완화
+    var bb = hmToMin_(settings.workEnd) - 120;
+    if (bb < 0) bb = 0;
+    var bbHM = pad2(Math.floor(bb / 60)) + ':' + pad2(bb % 60);
+    if (t < bbHM) return '조퇴';
+    if (t >= ot) return '야근';
+    return '정상';
+  }
   var end = normHM_(settings.workEnd);
   if (t < end) return '조퇴';
   if (t >= ot) return '야근';
@@ -1032,13 +1374,14 @@ function overtimeReasonText_(settings) {
 // ============================================================================
 
 /** 하루 종일 휴가(출근 처리 없이 휴가로 기록)인 종류 */
-function isFullDayLeave_(type) { return type === '월차' || type === '무급'; }
+function isFullDayLeave_(type) { return type === '월차' || type === '연차' || type === '무급' || type === '특별휴가'; }
 
 function engOptsFor_(settings, extra) {
   var holi = {};
   str(settings.holidays).split(/[,\s]+/).forEach(function (d) { if (d) holi[d] = true; });
   var o = {
     annualDays: Number(settings.annualGrantDays) > 0 ? Number(settings.annualGrantDays) : ENG_DEFAULT_ANNUAL,
+    promotionDays: settings.promotionDays === undefined || settings.promotionDays === '' ? 60 : Number(settings.promotionDays),
     holidays: holi
   };
   if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; });
@@ -1257,6 +1600,14 @@ function buildState_(emp) {
   myLeaves.forEach(function (l) { if (l.status === '승인' && l.date) attMap[l.date] = true; });
   var summary = engSummary(emp, allLeaves, allLedger, engOptsFor_(settings, { today: today, attendance: attMap }));
 
+  // 3.0: 이번 달 근태 요약, 내 수정 요청, 게시 중 공지사항
+  var monthSummary = summarizeMonth(myRecs, myLeaves, emp, settings, month, today);
+  var myCorrections = readTable_(SHEETS.CORR).rows.map(rowToCorrection_)
+    .filter(function (c) { return c.loginId === emp.loginId; })
+    .sort(function (a, b) { return (b.createdAt || '').localeCompare(a.createdAt || ''); })
+    .slice(0, 20)
+    .map(function (c) { return publicCorrection_(c); });
+
   return {
     me: (function () { var p = publicEmp_(emp); p.leaveBalance = summary.usableNow; return p; })(),
     settings: settings,
@@ -1265,8 +1616,27 @@ function buildState_(emp) {
     monthRecords: monthRecords,
     leaves: myLeaves.map(function (l) { return withPhase_(l, today); }),
     ledger: ledger,
+    correctionRequests: myCorrections,
+    notices: activeNotices_(),
+    monthSummary: monthSummary,
     leaveSummary: summary
   };
+}
+
+function publicCorrection_(c) {
+  return { id: c.id, createdAt: c.createdAt, loginId: c.loginId, name: c.name, date: c.date,
+    prevCheckIn: c.prevCheckIn, prevCheckOut: c.prevCheckOut, newCheckIn: c.newCheckIn, newCheckOut: c.newCheckOut,
+    reason: c.reason, status: c.status, by: c.by, decidedAt: c.decidedAt, rejectReason: c.rejectReason };
+}
+function activeNotices_() {
+  var rows = [];
+  try { rows = readTable_(SHEETS.NOTICE).rows.map(rowToNotice_); } catch (e) { rows = []; }
+  return rows.filter(function (n) { return n && n.status === '게시'; })
+    .sort(function (a, b) {
+      var ia = a.important === 'Y' ? 1 : 0, ib = b.important === 'Y' ? 1 : 0;
+      if (ia !== ib) return ib - ia;
+      return (b.createdAt || '').localeCompare(a.createdAt || '');
+    }).slice(0, 10);
 }
 
 function doCheckIn_(emp, req) {
@@ -1286,6 +1656,10 @@ function doCheckIn_(emp, req) {
     var leave = getMyLeaveToday_(leaves, date, emp.loginId);
     if (leave && isFullDayLeave_(leave.type)) {
       throw apiError_('오늘은 ' + leave.type + ' 승인일입니다. 출근 처리 없이 휴가로 기록됩니다.', 'ON_LEAVE');
+    }
+    var accIn = evaluateAccess(settings, req.ip, req.location);
+    if (accIn.blocked) {
+      throw apiError_('사내 IP/위치에서만 출퇴근할 수 있습니다. (' + (accIn.ipVerdict || 'IP 미확인') + (accIn.geoVerdict ? ' · ' + accIn.geoVerdict + (accIn.distance != null ? ' ' + accIn.distance + 'm' : '') : '') + ')', 'OUTSIDE_ACCESS');
     }
     var leaveType = leave ? leave.type : '';
     var status = classifyCheckIn_(hm, leaveType, settings);
@@ -1309,11 +1683,16 @@ function doCheckIn_(emp, req) {
       '퇴근사유': '',
       '근무시간(분)': '',
       '등록시각': stamp,
-      '수정시각': stamp
+      '수정시각': stamp,
+      'IP주소': accIn.ip,
+      'IP판정': accIn.ipVerdict,
+      '위치좌표': accIn.lat != null ? (accIn.lat.toFixed(6) + ',' + accIn.lng.toFixed(6)) : '',
+      '위치판정': accIn.geoVerdict + (accIn.distance != null ? ' · ' + accIn.distance + 'm' : ''),
+      '비고': accIn.note
     };
     appendRow_(tAtt.sheet, rec);
     return {
-      notice: { kind: status === '지각' ? 'warn' : 'ok', text: '출근 처리 완료 · ' + hm + ' ' + status + (status === '지각' ? ' (사유 기록됨)' : '') },
+      notice: { kind: status === '지각' ? 'warn' : 'ok', text: '출근 처리 완료 · ' + hm + ' ' + status + (status === '지각' ? ' (사유 기록됨)' : '') + (accIn.note ? ' · ' + accIn.note : '') },
       result: status,
       state: buildStateFresh_(emp)
     };
@@ -1343,6 +1722,10 @@ function doCheckOut_(emp, req) {
     if (leave && isFullDayLeave_(leave.type)) throw apiError_('오늘은 ' + leave.type + ' 승인일입니다.', 'ON_LEAVE');
     var leaveType = leave ? leave.type : '';
 
+    var accOut = evaluateAccess(settings, req.ip, req.location);
+    if (accOut.blocked) {
+      throw apiError_('사내 IP/위치에서만 출퇴근할 수 있습니다. (' + (accOut.ipVerdict || 'IP 미확인') + (accOut.geoVerdict ? ' · ' + accOut.geoVerdict + (accOut.distance != null ? ' ' + accOut.distance + 'm' : '') : '') + ')', 'OUTSIDE_ACCESS');
+    }
     var status = classifyCheckOut_(hm, leaveType, settings);
     var reason = str(req.reason);
     if (status === '조퇴' && !reason) {
@@ -1359,10 +1742,18 @@ function doCheckOut_(emp, req) {
     row['퇴근판정'] = status;
     row['퇴근사유'] = reason;
     row['근무시간(분)'] = minutes;
+    row['IP주소'] = accOut.ip;
+    row['IP판정'] = accOut.ipVerdict;
+    row['위치좌표'] = accOut.lat != null ? (accOut.lat.toFixed(6) + ',' + accOut.lng.toFixed(6)) : '';
+    row['위치판정'] = accOut.geoVerdict + (accOut.distance != null ? ' · ' + accOut.distance + 'm' : '');
+    if (accOut.note) {
+      var prevNote = str(row['비고']);
+      row['비고'] = prevNote ? (prevNote + ' / ' + accOut.note) : accOut.note;
+    }
     row['수정시각'] = stampStr_(now);
     updateRow_(tAtt.sheet, row['_row'], row);
     return {
-      notice: { kind: (status === '조퇴' || status === '야근') ? 'warn' : 'ok', text: '퇴근 처리 완료 · ' + hm + ' ' + status + (status !== '정상' ? ' (사유 기록됨)' : '') },
+      notice: { kind: (status === '조퇴' || status === '야근') ? 'warn' : 'ok', text: '퇴근 처리 완료 · ' + hm + ' ' + status + (status !== '정상' ? ' (사유 기록됨)' : '') + (accOut.note ? ' · ' + accOut.note : '') },
       result: status,
       state: buildStateFresh_(emp)
     };
@@ -1389,7 +1780,7 @@ function doApplyLeave_(emp, req) {
     if (!reason) throw apiError_('휴가 사유를 입력해 주세요.', 'BAD_REQUEST');
     if (reason.length > 200) throw apiError_('사유는 200자 이내로 입력해 주세요.', 'BAD_REQUEST');
     var days = engTypeDays(type, 0);
-    if (days <= 0 && type !== '무급') throw apiError_('휴가 종류가 올바르지 않습니다.', 'BAD_REQUEST');
+    if (days <= 0 && type !== '무급' && type !== '특별휴가') throw apiError_('휴가 종류가 올바르지 않습니다.', 'BAD_REQUEST');
     var now = new Date();
     var today = dateStr_(now);
     if (date < today) throw apiError_('지난 날짜는 신청할 수 없습니다.', 'BAD_REQUEST');
@@ -1487,6 +1878,85 @@ function currentEmp_(loginId) {
   return null;
 }
 
+// ============================================================================
+// 6-1. 3.0 직원 API — 내 월별 출근부 · 출퇴근 수정 요청
+// ============================================================================
+
+function doMyMonthly_(emp, req) {
+  var now = new Date();
+  var today = dateStr_(now);
+  var month = str(req.month) && isValidMonth_(str(req.month)) ? str(req.month) : monthStr_(now);
+  var settings = getSettings_();
+  var att = readTable_(SHEETS.ATT).rows.map(rowToRecord_).filter(function (r) { return r.date.slice(0, 7) === month; });
+  var allLeaves = readTable_(SHEETS.LEAVE).rows.map(rowToLeave_);
+  var leaves = allLeaves.filter(function (l) { return l.date.slice(0, 7) === month && l.status === '승인'; });
+  var summary = summarizeMonth(att, leaves, emp, settings, month, today);
+  var days = buildLedgerDays(emp, month, att, leaves, settings, today);
+  var ctx = leaveCtx_();
+  var leaveSummary = summaryFor_(emp, ctx);
+  return { month: month, me: publicEmp_(emp), settings: settings, today: today, summary: summary, leaveSummary: leaveSummary, days: days };
+}
+
+function doRequestCorrection_(emp, req) {
+  return withLock_(function () {
+    var now = new Date();
+    var today = dateStr_(now);
+    var date = cellDate_(req.date);
+    if (!isValidDate_(date)) throw apiError_('날짜를 올바르게 입력해 주세요.', 'BAD_REQUEST');
+    if (date > today) throw apiError_('미래 날짜는 수정 요청할 수 없습니다.', 'BAD_REQUEST');
+    if (emp.hireDate && date < emp.hireDate) throw apiError_('입사일 이전 날짜는 수정 요청할 수 없습니다.', 'BAD_REQUEST');
+    var rawIn = req.checkIn === undefined || req.checkIn === null ? '' : String(req.checkIn).trim();
+    var rawOut = req.checkOut === undefined || req.checkOut === null ? '' : String(req.checkOut).trim();
+    var ci = rawIn ? normHM_(rawIn) : '';
+    var co = rawOut ? normHM_(rawOut) : '';
+    if ((rawIn && !ci) || (rawOut && !co)) throw apiError_('시각 형식이 올바르지 않습니다. (HH:MM)', 'BAD_REQUEST');
+    if (!ci && !co) throw apiError_('수정할 출근시각 또는 퇴근시각을 하나 이상 입력해 주세요.', 'BAD_REQUEST');
+    if (ci && co && hmToMin_(co) <= hmToMin_(ci)) throw apiError_('퇴근 시각은 출근 시각보다 늦어야 합니다.', 'BAD_REQUEST');
+    var reason = str(req.reason);
+    if (!reason) throw apiError_('수정 사유를 입력해 주세요.', 'BAD_REQUEST');
+    if (reason.length > 200) throw apiError_('사유는 200자 이내로 입력해 주세요.', 'BAD_REQUEST');
+
+    var tCorr = readTable_(SHEETS.CORR);
+    var dup = false;
+    tCorr.rows.map(rowToCorrection_).forEach(function (c) {
+      if (c.loginId === emp.loginId && c.date === date && c.status === '대기') dup = true;
+    });
+    if (dup) throw apiError_('해당 날짜에 이미 승인 대기 중인 수정 요청이 있습니다.', 'DUPLICATE');
+
+    var prev = null;
+    readTable_(SHEETS.ATT).rows.map(rowToRecord_).forEach(function (r) { if (r.loginId === emp.loginId && r.date === date) prev = r; });
+    var prevIn = prev ? prev.checkIn : '', prevOut = prev ? prev.checkOut : '';
+    var stamp = stampStr_(now);
+    var id = 'C' + Utilities.formatDate(now, TZ, 'yyyyMMddHHmmss') + Math.floor(Math.random() * 900 + 100);
+    appendRow_(tCorr.sheet, {
+      '요청ID': id, '신청시각': stamp, '사번': emp.loginId, '이름': emp.name, '대상날짜': date,
+      '기존출근': prevIn, '기존퇴근': prevOut,
+      '요청출근': ci || prevIn, '요청퇴근': co || prevOut,
+      '사유': reason, '상태': '대기', '처리자': '', '처리시각': '', '반려사유': ''
+    });
+    return { notice: { kind: 'ok', text: date + ' 출퇴근 수정 요청을 접수했습니다. 관리자 승인 후 반영됩니다.' }, state: buildStateFresh_(emp) };
+  });
+}
+
+function doCancelCorrection_(emp, req) {
+  return withLock_(function () {
+    var id = str(req.id);
+    var t = readTable_(SHEETS.CORR);
+    var row = null;
+    for (var i = 0; i < t.rows.length; i++) {
+      if (str(t.rows[i]['요청ID']) === id) { row = t.rows[i]; break; }
+    }
+    if (!row) throw apiError_('수정 요청 내역을 찾을 수 없습니다.', 'NOT_FOUND');
+    if (str(row['사번']) !== emp.loginId) throw apiError_('본인 요청만 취소할 수 있습니다.', 'FORBIDDEN');
+    if (str(row['상태']) !== '대기') throw apiError_('대기 상태인 요청만 취소할 수 있습니다.', 'BAD_REQUEST');
+    row['상태'] = '취소';
+    row['처리자'] = emp.name + '(신청자)';
+    row['처리시각'] = stampStr_(new Date());
+    updateRow_(t.sheet, row['_row'], row);
+    return { notice: { kind: 'ok', text: '수정 요청을 취소했습니다.' }, state: buildStateFresh_(emp) };
+  });
+}
+
 function findEmpRow_(t, loginId) {
   for (var i = 0; i < t.rows.length; i++) {
     if (str(t.rows[i]['사번']).toLowerCase() === String(loginId).toLowerCase()) return t.rows[i];
@@ -1524,7 +1994,7 @@ function adminDashboard_(req) {
     var state = '미출근';
     if (isFullDayLeave_(leaveType)) state = leaveType;
     else if (rec && rec.checkIn) state = rec.checkOut ? '퇴근완료' : '근무중';
-    else if (leaveType) state = leaveType; // 오전반차 · 오후반차 (아직 출근 전)
+    else if (leaveType) state = leaveType;
     var tags = [];
     if (rec) {
       if (rec.checkInStatus === '지각') tags.push('지각');
@@ -1537,8 +2007,8 @@ function adminDashboard_(req) {
       leaveType: leaveType, leaveReason: leave ? leave.reason : '', leaveDays: leave ? leave.days : 0,
       checkIn: rec ? rec.checkIn : '', checkInStatus: rec ? rec.checkInStatus : '', checkInReason: rec ? rec.checkInReason : '',
       checkOut: rec ? rec.checkOut : '', checkOutStatus: rec ? rec.checkOutStatus : '', checkOutReason: rec ? rec.checkOutReason : '',
-      workMinutes: rec ? rec.workMinutes : 0,
-      tags: tags
+      workMinutes: rec ? rec.workMinutes : 0, tags: tags,
+      ipVerdict: rec ? (rec.ipVerdict || '') : '', geoVerdict: rec ? (rec.geoVerdict || '') : '', note: rec ? (rec.note || '') : ''
     };
   });
 
@@ -1554,27 +2024,42 @@ function adminDashboard_(req) {
     if (x.state === '미출근') summary.absent++;
   });
 
-  return { date: date, settings: settings, employees: list, summary: summary };
+  var pendingLeave = readTable_(SHEETS.LEAVE).rows.map(rowToLeave_).filter(function (l) { return l.status === '대기'; }).length;
+  var pendingCorr = 0;
+  try { pendingCorr = readTable_(SHEETS.CORR).rows.map(rowToCorrection_).filter(function (c) { return c.status === '대기'; }).length; } catch (e) { pendingCorr = 0; }
+  var approvals = { leave: pendingLeave, correction: pendingCorr, total: pendingLeave + pendingCorr };
+
+  var promoList = [];
+  emps.forEach(function (emp) {
+    if (emp.role === 'admin') return;
+    var s = summaryFor_(emp, ctx);
+    if (s.promotion && s.promotion.level === 'warn') {
+      promoList.push({ loginId: emp.loginId, name: emp.name, kind: s.promotion.kind, days: s.promotion.days, expiry: s.promotion.expiry, dday: s.promotion.dday, message: s.promotion.message });
+    }
+  });
+
+  return { date: date, settings: settings, employees: list, summary: summary, approvals: approvals, promotionList: promoList, promotionCount: promoList.length };
 }
 
 function adminMonthly_(req) {
   var now = new Date();
+  var today = dateStr_(now);
   var month = str(req.month) && isValidMonth_(str(req.month)) ? str(req.month) : monthStr_(now);
   var filterId = str(req.loginId);
   var settings = getSettings_();
 
   var emps = readTable_(SHEETS.EMP).rows.map(rowToEmp_);
-  var att = readTable_(SHEETS.ATT).rows.map(rowToRecord_).filter(function (r) { return r.date.slice(0, 7) === month; });
-  var leaves = readTable_(SHEETS.LEAVE).rows.map(rowToLeave_).filter(function (l) { return l.date.slice(0, 7) === month && l.status === '승인'; });
+  var attAll = readTable_(SHEETS.ATT).rows.map(rowToRecord_);
+  var att = attAll.filter(function (r) { return r.date.slice(0, 7) === month; });
+  var leavesAll = readTable_(SHEETS.LEAVE).rows.map(rowToLeave_);
+  var leaves = leavesAll.filter(function (l) { return l.date.slice(0, 7) === month && l.status === '승인'; });
 
-  // 직원 필터 목록 (해당 월 데이터가 있거나 재직 중인 직원)
   var dataIds = {};
   att.forEach(function (r) { dataIds[r.loginId] = true; });
   leaves.forEach(function (l) { dataIds[l.loginId] = true; });
   var empOptions = emps.filter(function (e) { return dataIds[e.loginId] || (e.status !== '비활성' && e.status !== '퇴사'); })
     .map(function (e) { return { loginId: e.loginId, name: e.name, dept: e.dept }; });
 
-  // (날짜|사번) 병합 행
   var map = {};
   function keyOf(date, lid) { return date + '|' + lid; }
   function ensureRow(date, lid) {
@@ -1586,7 +2071,9 @@ function adminMonthly_(req) {
         date: date, loginId: lid, name: e ? e.name : '', dept: e ? e.dept : '',
         checkIn: '', checkInStatus: '', checkInReason: '',
         checkOut: '', checkOutStatus: '', checkOutReason: '',
-        workMinutes: 0, leaveType: '', leaveDays: 0, leaveReason: ''
+        workMinutes: 0, grossMinutes: 0, lunchMinutes: 0, netMinutes: 0, overtimeMinutes: 0,
+        leaveType: '', leaveDays: 0, leaveReason: '',
+        ipVerdict: '', geoVerdict: '', coord: '', note: ''
       };
     }
     return map[k];
@@ -1596,12 +2083,13 @@ function adminMonthly_(req) {
     row.name = r.name || row.name;
     row.checkIn = r.checkIn; row.checkInStatus = r.checkInStatus; row.checkInReason = r.checkInReason;
     row.checkOut = r.checkOut; row.checkOutStatus = r.checkOutStatus; row.checkOutReason = r.checkOutReason;
-    row.workMinutes = r.workMinutes;
+    var w = calcWorkMins(r.checkIn, r.checkOut, settings);
+    row.workMinutes = w.gross; row.grossMinutes = w.gross; row.lunchMinutes = w.lunch; row.netMinutes = w.net; row.overtimeMinutes = w.overtime;
+    row.ipVerdict = r.ipVerdict || ''; row.geoVerdict = r.geoVerdict || ''; row.coord = r.coord || ''; row.note = r.note || '';
   });
   leaves.forEach(function (l) {
     var row = ensureRow(l.date, l.loginId);
     row.name = l.name || row.name;
-    // 같은 날 휴가가 2건이면 합산
     row.leaveDays = round1(row.leaveDays + l.days);
     row.leaveType = row.leaveType ? row.leaveType + '·' + l.type : l.type;
     row.leaveReason = row.leaveReason ? row.leaveReason + ' / ' + l.reason : l.reason;
@@ -1611,33 +2099,36 @@ function adminMonthly_(req) {
   if (filterId) rows = rows.filter(function (r) { return r.loginId === filterId; });
   rows.sort(function (a, b) { return a.date !== b.date ? (a.date < b.date ? -1 : 1) : (a.loginId < b.loginId ? -1 : a.loginId > b.loginId ? 1 : 0); });
 
-  // 직원별 집계
   var summary = [];
   var lctx = leaveCtx_();
   empOptions.forEach(function (e) {
     if (filterId && e.loginId !== filterId) return;
     var emp = null;
     emps.forEach(function (x) { if (x.loginId === e.loginId) emp = x; });
-    var s = { loginId: e.loginId, name: e.name, dept: e.dept, status: emp ? emp.status : '', leaveBalance: emp ? summaryFor_(emp, lctx).usableNow : 0,
-      attendDays: 0, late: 0, early: 0, overtime: 0, fullLeaveDays: 0, halfLeaveDays: 0, unpaidDays: 0 };
-    var dates = {};
-    rows.forEach(function (r) {
-      if (r.loginId !== e.loginId) return;
-      if (r.checkIn && !dates[r.date]) { dates[r.date] = true; s.attendDays++; }
-      if (r.checkInStatus === '지각') s.late++;
-      if (r.checkOutStatus === '조퇴') s.early++;
-      if (r.checkOutStatus === '야근') s.overtime++;
-    });
-    leaves.forEach(function (l) {
-      if (l.loginId !== e.loginId) return;
-      if (l.type === '월차') s.fullLeaveDays = round1(s.fullLeaveDays + l.days);
-      else if (l.type === '무급') s.unpaidDays = round1(s.unpaidDays + l.days);
-      else s.halfLeaveDays = round1(s.halfLeaveDays + l.days);
-    });
-    if (s.attendDays || s.fullLeaveDays || s.halfLeaveDays || s.unpaidDays || (emp && emp.status !== '비활성' && emp.status !== '퇴사')) summary.push(s);
+    if (!emp) return;
+    var ms = summarizeMonth(att, leaves, emp, settings, month, today);
+    var sum = summaryFor_(emp, lctx);
+    var s = {
+      loginId: e.loginId, name: e.name, dept: e.dept, status: emp.status || '',
+      leaveBalance: sum.usableNow, usableAfter: sum.usableAfter,
+      attendDays: ms.attendDays, late: ms.late, early: ms.early, overtime: ms.overtime, overtimeMinutes: ms.overtimeMinutes,
+      grossMinutes: ms.grossMinutes, lunchMinutes: ms.lunchMinutes, netMinutes: ms.netMinutes,
+      leaveDays: ms.leaveDays, leaveByType: ms.leaveByType, workDays: ms.workDays, uncheckedDays: ms.uncheckedDays,
+      fullLeaveDays: ms.fullLeaveDays, halfLeaveDays: ms.halfLeaveDays, banbanDays: ms.banbanDays,
+      unpaidDays: ms.unpaidDays, specialDays: ms.specialDays,
+      promotion: sum.promotion || null
+    };
+    if (s.attendDays || s.fullLeaveDays || s.halfLeaveDays || s.banbanDays || s.unpaidDays || s.specialDays || (emp.status !== '비활성' && emp.status !== '퇴사')) summary.push(s);
   });
 
-  return { month: month, filterId: filterId, employees: empOptions, rows: rows, summary: summary, settings: settings };
+  var days = [];
+  if (filterId) {
+    var fe = null;
+    emps.forEach(function (x) { if (x.loginId === filterId) fe = x; });
+    if (fe) days = buildLedgerDays(fe, month, att, leaves, settings, today);
+  }
+
+  return { month: month, filterId: filterId, employees: empOptions, rows: rows, summary: summary, days: days, today: today, settings: settings };
 }
 
 function adminLeaves_(req) {
@@ -1658,7 +2149,7 @@ function adminLeaves_(req) {
       hireDate: e.hireDate, firstAnniv: s.firstAnniv, usableBucket: s.usableBucket, usableLabel: s.usableLabel,
       monthly: s.monthly, annual: s.annual, settlementDays: s.settlementDays,
       usableNow: s.usableNow, usableAfter: s.usableAfter, scheduledTotal: s.scheduledTotal,
-      nextDue: s.nextDue, expiredDays: s.expiredDays, error: s.error
+      nextDue: s.nextDue, expiredDays: s.expiredDays, promotion: s.promotion || null, error: s.error
     };
   });
   var ledger = ctx.ledger
@@ -1747,7 +2238,7 @@ function adminLeaveDecision_(actor, req) {
       notice: {
         kind: 'ok',
         text: empName + '님의 ' + type + ' 신청을 승인했습니다.' +
-          (days > 0 ? ' (' + after.usableLabel + ' 현재 잔여 ' + after.usableNow + '일 / 예정 반영 후 ' + after.usableAfter + '일)' : ' (무급 — 잔여 차감 없음)')
+          (days > 0 ? ' (' + after.usableLabel + ' 현재 잔여 ' + after.usableNow + '일 / 예정 반영 후 ' + after.usableAfter + '일)' : ' (차감 없음 — 잔여 변동 없음)')
       }
     };
   });
@@ -1761,7 +2252,7 @@ function adminAdjustLeave_(actor, req) {
     var bucket = str(req.bucket) === '연차' ? '연차' : '월차';
     if (!loginId) throw apiError_('직원을 선택해 주세요.', 'BAD_REQUEST');
     if (!isFinite(delta) || delta === 0) throw apiError_('조정 일수를 입력해 주세요. (예: +1, -0.5)', 'BAD_REQUEST');
-    if (Math.abs(delta * 2 - Math.round(delta * 2)) > 1e-9) throw apiError_('조정 일수는 0.5일 단위로 입력해 주세요.', 'BAD_REQUEST');
+    if (Math.abs(delta * 4 - Math.round(delta * 4)) > 1e-9) throw apiError_('조정 일수는 0.25일 단위로 입력해 주세요.', 'BAD_REQUEST');
     if (Math.abs(delta) > 30) throw apiError_('한 번에 30일을 넘게 조정할 수 없습니다.', 'BAD_REQUEST');
     if (!reason) throw apiError_('조정 사유를 입력해 주세요.', 'BAD_REQUEST');
 
@@ -2101,6 +2592,166 @@ function adminResetPassword_(actor, req) {
   });
 }
 
+// ============================================================================
+// 7-1. 3.0 관리자 API — 출퇴근 수정 요청 승인 · 사내 공지사항
+// ============================================================================
+
+function adminCorrections_(req) {
+  var t = readTable_(SHEETS.CORR);
+  var all = t.rows.map(rowToCorrection_).map(publicCorrection_);
+  var pending = all.filter(function (c) { return c.status === '대기'; })
+    .sort(function (a, b) { return (a.createdAt || '').localeCompare(b.createdAt || ''); });
+  var history = all.filter(function (c) { return c.status !== '대기'; })
+    .sort(function (a, b) { return (b.decidedAt || b.createdAt || '').localeCompare(a.decidedAt || a.createdAt || ''); })
+    .slice(0, 100);
+  return { pending: pending, history: history, today: dateStr_(new Date()) };
+}
+
+function adminApproveCorrection_(actor, req) {
+  return withLock_(function () {
+    var id = str(req.id);
+    if (!id) throw apiError_('요청 ID가 필요합니다.', 'BAD_REQUEST');
+    var now = new Date();
+    var stamp = stampStr_(now);
+    var settings = getSettings_();
+    var tCorr = readTable_(SHEETS.CORR);
+    var crow = null;
+    for (var i = 0; i < tCorr.rows.length; i++) { if (str(tCorr.rows[i]['요청ID']) === id) { crow = tCorr.rows[i]; break; } }
+    if (!crow) throw apiError_('수정 요청을 찾을 수 없습니다.', 'NOT_FOUND');
+    if (str(crow['상태']) !== '대기') throw apiError_('이미 처리된 요청입니다. (' + str(crow['상태']) + ')', 'BAD_REQUEST');
+    var corr = rowToCorrection_(crow);
+    var empObj = currentEmp_(corr.loginId);
+    if (!empObj) throw apiError_('직원 계정을 찾을 수 없습니다: ' + corr.loginId, 'NOT_FOUND');
+
+    var tAtt = readTable_(SHEETS.ATT);
+    var recRow = null;
+    var recObj = null;
+    for (var k = 0; k < tAtt.rows.length; k++) {
+      if (cellDate_(tAtt.rows[k]['날짜']) === corr.date && str(tAtt.rows[k]['사번']) === corr.loginId) { recRow = tAtt.rows[k]; recObj = rowToRecord_(recRow); break; }
+    }
+    var leaves = readTable_(SHEETS.LEAVE).rows.map(rowToLeave_);
+    var lv = getMyLeaveToday_(leaves, corr.date, corr.loginId);
+    var leaveType = lv ? lv.type : '';
+
+    var newIn = corr.newCheckIn || (recObj ? recObj.checkIn : '');
+    var newOut = corr.newCheckOut || (recObj ? recObj.checkOut : '');
+    if (!newIn && !newOut) throw apiError_('반영할 출근/퇴근 시각이 없습니다.', 'BAD_REQUEST');
+    if (newIn && newOut && hmToMin_(newOut) <= hmToMin_(newIn)) throw apiError_('퇴근 시각은 출근 시각보다 늦어야 합니다.', 'BAD_REQUEST');
+
+    var inStatus = newIn ? classifyCheckIn_(newIn, leaveType, settings) : '';
+    var outStatus = newOut ? classifyCheckOut_(newOut, leaveType, settings) : '';
+    var minutes = (newIn && newOut) ? Math.max(0, hmToMin_(newOut) - hmToMin_(newIn)) : '';
+
+    if (!recRow) {
+      var rec = {
+        '기록ID': corr.date + '_' + corr.loginId, '날짜': corr.date, '사번': corr.loginId, '이름': corr.name || empObj.name,
+        '출근시각': newIn, '출근판정': inStatus, '출근사유': inStatus === '지각' ? corr.reason : '',
+        '퇴근시각': newOut, '퇴근판정': outStatus, '퇴근사유': (outStatus === '조퇴' || outStatus === '야근') ? corr.reason : '',
+        '근무시간(분)': minutes, '등록시각': stamp, '수정시각': stamp,
+        'IP주소': '', 'IP판정': '', '위치좌표': '', '위치판정': '', '비고': '근태 수정 승인(' + corr.id + ')으로 생성'
+      };
+      appendRow_(tAtt.sheet, rec);
+    } else {
+      recRow['출근시각'] = newIn; recRow['출근판정'] = inStatus;
+      recRow['출근사유'] = inStatus === '지각' ? corr.reason : '';
+      recRow['퇴근시각'] = newOut; recRow['퇴근판정'] = outStatus;
+      recRow['퇴근사유'] = (outStatus === '조퇴' || outStatus === '야근') ? corr.reason : '';
+      recRow['근무시간(분)'] = minutes;
+      recRow['수정시각'] = stamp;
+      var prevNote = str(recRow['비고']);
+      recRow['비고'] = (prevNote ? prevNote + ' / ' : '') + '근태 수정 승인(' + corr.id + ')';
+      updateRow_(tAtt.sheet, recRow['_row'], recRow);
+    }
+
+    crow['상태'] = '승인';
+    crow['처리자'] = actor.name;
+    crow['처리시각'] = stamp;
+    updateRow_(tCorr.sheet, crow['_row'], crow);
+    return {
+      notice: { kind: 'ok', text: corr.name + '님의 ' + corr.date + ' 근태 수정을 승인했습니다. (출근 ' + (newIn || '—') + (inStatus ? ' ' + inStatus : '') + ' / 퇴근 ' + (newOut || '—') + (outStatus ? ' ' + outStatus : '') + ')' }
+    };
+  });
+}
+
+function adminRejectCorrection_(actor, req) {
+  return withLock_(function () {
+    var id = str(req.id);
+    var tCorr = readTable_(SHEETS.CORR);
+    var crow = null;
+    for (var i = 0; i < tCorr.rows.length; i++) { if (str(tCorr.rows[i]['요청ID']) === id) { crow = tCorr.rows[i]; break; } }
+    if (!crow) throw apiError_('수정 요청을 찾을 수 없습니다.', 'NOT_FOUND');
+    if (str(crow['상태']) !== '대기') throw apiError_('이미 처리된 요청입니다. (' + str(crow['상태']) + ')', 'BAD_REQUEST');
+    crow['상태'] = '반려';
+    crow['처리자'] = actor.name;
+    crow['처리시각'] = stampStr_(new Date());
+    crow['반려사유'] = str(req.reason);
+    updateRow_(tCorr.sheet, crow['_row'], crow);
+    return { notice: { kind: 'ok', text: str(crow['이름']) + '님의 ' + cellDate_(crow['대상날짜']) + ' 근태 수정 요청을 반려했습니다.' } };
+  });
+}
+
+function adminNotices_(req) {
+  var t = readTable_(SHEETS.NOTICE);
+  var list = t.rows.map(rowToNotice_).filter(function (n) { return n.status !== '삭제'; });
+  list.sort(function (a, b) {
+    var ia = a.status === '게시' ? 1 : 0, ib = b.status === '게시' ? 1 : 0;
+    if (ia !== ib) return ib - ia;
+    var ma = a.important === 'Y' ? 1 : 0, mb = b.important === 'Y' ? 1 : 0;
+    if (ma !== mb) return mb - ma;
+    return (b.createdAt || '').localeCompare(a.createdAt || '');
+  });
+  return {
+    notices: list.map(function (n) {
+      return { id: n.id, createdAt: n.createdAt, by: n.by, title: n.title, content: n.content, important: n.important, status: n.status, updatedAt: n.updatedAt };
+    })
+  };
+}
+
+function adminSaveNotice_(actor, req) {
+  return withLock_(function () {
+    var id = str(req.id);
+    var title = str(req.title);
+    var content = str(req.content);
+    var impRaw = req.important;
+    var important = (impRaw === true || impRaw === 'Y' || impRaw === '1' || impRaw === 'on') ? 'Y' : 'N';
+    var status = str(req.status) === '중지' ? '중지' : '게시';
+    if (!title) throw apiError_('공지 제목을 입력해 주세요.', 'BAD_REQUEST');
+    if (title.length > 100) throw apiError_('공지 제목은 100자 이내로 입력해 주세요.', 'BAD_REQUEST');
+    if (!content) throw apiError_('공지 내용을 입력해 주세요.', 'BAD_REQUEST');
+    if (content.length > 2000) throw apiError_('공지 내용은 2000자 이내로 입력해 주세요.', 'BAD_REQUEST');
+    var now = new Date();
+    var stamp = stampStr_(now);
+    var t = readTable_(SHEETS.NOTICE);
+    var row = null;
+    for (var i = 0; i < t.rows.length; i++) { if (id && str(t.rows[i]['공지ID']) === id) { row = t.rows[i]; break; } }
+    if (row) {
+      row['제목'] = title; row['내용'] = content; row['중요'] = important; row['상태'] = status; row['수정시각'] = stamp;
+      updateRow_(t.sheet, row['_row'], row);
+      return { notice: { kind: 'ok', text: '공지사항을 수정했습니다.' + (status === '게시' ? '' : ' (상태: 중지 — 직원 화면에 보이지 않음)') } };
+    }
+    var nid = 'N' + Utilities.formatDate(now, TZ, 'yyyyMMddHHmmss') + Math.floor(Math.random() * 900 + 100);
+    appendRow_(t.sheet, {
+      '공지ID': nid, '작성시각': stamp, '작성자': actor.name, '제목': title, '내용': content,
+      '중요': important, '상태': status, '수정시각': stamp
+    });
+    return { notice: { kind: 'ok', text: '공지사항을 등록했습니다.' + (status === '게시' ? '' : ' (상태: 중지 — 직원 화면에 보이지 않음)') } };
+  });
+}
+
+function adminDeleteNotice_(actor, req) {
+  return withLock_(function () {
+    var id = str(req.id);
+    var t = readTable_(SHEETS.NOTICE);
+    var row = null;
+    for (var i = 0; i < t.rows.length; i++) { if (str(t.rows[i]['공지ID']) === id) { row = t.rows[i]; break; } }
+    if (!row) throw apiError_('공지사항을 찾을 수 없습니다.', 'NOT_FOUND');
+    row['상태'] = '삭제';
+    row['수정시각'] = stampStr_(new Date());
+    updateRow_(t.sheet, row['_row'], row);
+    return { notice: { kind: 'ok', text: '공지사항을 삭제했습니다.' } };
+  });
+}
+
 function validateSettings_(input) {
   var cur = getSettings_();
   var out = {};
@@ -2134,6 +2785,46 @@ function validateSettings_(input) {
     var cn = str(input.companyName);
     if (!cn) throw apiError_('회사명을 입력해 주세요.', 'BAD_REQUEST');
     out.companyName = cn;
+  }
+  if (input.allowedIps !== undefined) {
+    var ips = parseIpRules(input.allowedIps);
+    var badIp = ips.filter(function (x) { return !validIpRule_(x); });
+    if (badIp.length) throw apiError_('사내 IP 형식이 올바르지 않습니다: ' + badIp[0] + ' (예: 211.234.56.78, 203.0.113.*)', 'BAD_REQUEST');
+    out.allowedIps = ips.join(',');
+  }
+  if (input.accessMode !== undefined) {
+    var am = String(input.accessMode || 'log');
+    if (am !== 'log' && am !== 'block') throw apiError_('IP·위치 미일치 처리 방식이 올바르지 않습니다.', 'BAD_REQUEST');
+    out.accessMode = am;
+  }
+  if (input.geoEnabled !== undefined) out.geoEnabled = String(input.geoEnabled) === '1' ? '1' : '0';
+  ['geoLat', 'geoLng'].forEach(function (k) { if (input[k] !== undefined) out[k] = String(input[k] === null || input[k] === undefined ? '' : input[k]).trim(); });
+  if (input.geoRadius !== undefined) {
+    var gr = Number(input.geoRadius);
+    if (!isFinite(gr) || gr <= 0 || gr > 100000) throw apiError_('GPS 허용 반경은 1~100000m 사이로 입력해 주세요.', 'BAD_REQUEST');
+    out.geoRadius = String(Math.round(gr));
+  }
+  var gLat = out.geoLat === '' || out.geoLat === undefined ? null : Number(out.geoLat);
+  var gLng = out.geoLng === '' || out.geoLng === undefined ? null : Number(out.geoLng);
+  if ((out.geoLat !== '' && out.geoLat !== undefined && !isFinite(gLat)) || (out.geoLng !== '' && out.geoLng !== undefined && !isFinite(gLng))) throw apiError_('사무실 위도·경도는 숫자로 입력해 주세요.', 'BAD_REQUEST');
+  if (gLat !== null && (gLat < -90 || gLat > 90)) throw apiError_('위도는 -90 ~ 90 사이여야 합니다.', 'BAD_REQUEST');
+  if (gLng !== null && (gLng < -180 || gLng > 180)) throw apiError_('경도는 -180 ~ 180 사이여야 합니다.', 'BAD_REQUEST');
+  if (String(out.geoEnabled) === '1' && (gLat === null || gLng === null)) throw apiError_('GPS 위치 제한을 사용하려면 사무실 위도·경도를 입력해 주세요.', 'BAD_REQUEST');
+  if (input.lunchEnabled !== undefined) out.lunchEnabled = String(input.lunchEnabled) === '0' ? '0' : '1';
+  if (input.lunchMinMinutes !== undefined) {
+    var lm = Number(input.lunchMinMinutes);
+    if (!isFinite(lm) || lm < 0 || lm > 720) throw apiError_('점심 차감 기준 시간은 0~720분 사이로 입력해 주세요.', 'BAD_REQUEST');
+    out.lunchMinMinutes = String(Math.round(lm));
+  }
+  if (input.lunchDeductMinutes !== undefined) {
+    var ld = Number(input.lunchDeductMinutes);
+    if (!isFinite(ld) || ld < 0 || ld > 240) throw apiError_('점심 차감 시간은 0~240분 사이로 입력해 주세요.', 'BAD_REQUEST');
+    out.lunchDeductMinutes = String(Math.round(ld));
+  }
+  if (input.promotionDays !== undefined) {
+    var pd = Number(input.promotionDays);
+    if (!isFinite(pd) || pd < 0 || pd > 365) throw apiError_('연차 사용 촉진 알림 기간은 0~365일 사이로 입력해 주세요.', 'BAD_REQUEST');
+    out.promotionDays = String(Math.round(pd));
   }
   return out;
 }
